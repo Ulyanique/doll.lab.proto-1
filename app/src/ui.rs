@@ -892,7 +892,7 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
     d |= ui.add(egui::Slider::new(&mut m.scale.arm_length, 0.72..=1.35).text("Руки")).changed();
     d |= ui.add(egui::Slider::new(&mut m.scale.leg_length, 0.72..=1.35).text("Ноги")).changed();
     d |= ui.add(egui::Slider::new(&mut m.scale.body_thickness, 0.72..=1.42).text("Толщина")).changed();
-    ui.checkbox(&mut m.scale.symmetry, "Симметрия масштаба");
+    d |= ui.checkbox(&mut m.scale.symmetry, "Симметрия масштаба").changed();
     ui.horizontal(|ui| {
         if ui.button("Чиби (110 см)").clicked() {
             m.scale.height_cm = 110.0;
