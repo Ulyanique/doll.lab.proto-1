@@ -717,6 +717,13 @@ fn handle_main_viewport_input(
 }
 
 fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+        if let Some(index) = scene.selected_model_index() {
+            if let Some(before) = scene.models.get(index).cloned() {
+                scene.push_undo_with_model_before(index, before);
+            }
+        }
+    }
     ui.horizontal(|ui| {
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::IkControllers, "IK Маркеры");
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::FkBones, "FK Кости");
@@ -727,7 +734,7 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
     egui::Grid::new("pose_presets").num_columns(4).spacing([3.0, 3.0]).show(ui, |ui| {
         for (i, &pr) in PosePreset::ALL.iter().enumerate() {
             if ui.add_sized([68.0, 22.0], egui::Button::new(pr.label_ru())).clicked() {
-                scene.apply_pose_preset(pr, assets);
+                scene.apply_pose_preset_without_undo(pr, assets);
             }
             if i % 4 == 3 {
                 ui.end_row();
@@ -738,21 +745,18 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
 
     ui.horizontal(|ui| {
         if ui.button("Зерк L→R").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.mirror_left_to_right();
                 m.dirty = true;
             }
         }
         if ui.button("Зерк R→L").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.mirror_right_to_left();
                 m.dirty = true;
             }
         }
         if ui.button("Обмен L↔R").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.swap_left_right();
                 m.dirty = true;
@@ -761,20 +765,18 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
     });
     ui.horizontal(|ui| {
         if ui.button("Лицо→Кам").clicked() {
-            scene.push_undo();
             let cp = scene.working_camera.position();
             if let Some(m) = scene.selected_model_mut() {
                 m.look_at_camera(cp);
             }
         }
         if ui.button("На пол").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.snap_to_ground(assets);
             }
         }
         if ui.button("Сброс позы").clicked() {
-            scene.apply_pose_preset(PosePreset::Standing, assets);
+            scene.apply_pose_preset_without_undo(PosePreset::Standing, assets);
         }
     });
 
