@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "steps": [
+    {"step": "move", "passed": true, "detail": "camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units"},
+    {"step": "act", "passed": true, "detail": "pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true"},
+    {"step": "hud", "passed": true, "detail": "3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered"}
+  ]
+}

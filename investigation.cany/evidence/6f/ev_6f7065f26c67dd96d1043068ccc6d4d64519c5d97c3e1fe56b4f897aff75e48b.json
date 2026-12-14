@@ -1,0 +1,39 @@
+{
+  "id": "ev_6f7065f26c67dd96d1043068ccc6d4d64519c5d97c3e1fe56b4f897aff75e48b",
+  "subject": {
+    "kind": "folder",
+    "name": "6.1.0.1"
+  },
+  "operation": "game_archives_list",
+  "params": {
+    "path": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1"
+  },
+  "result": {
+    "archives": [],
+    "engine": "none",
+    "folder": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1",
+    "truncated": false
+  },
+  "summary": "6.1.0.1: no Unreal, Unity or Godot archives found.",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.7.0",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 0,
+    "total": 0
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1"
+    }
+  ],
+  "links": []
+}

@@ -1,0 +1,154 @@
+{
+  "nodes": [
+    {
+      "class": "Window",
+      "depth": 0,
+      "frame": {
+        "h": 200,
+        "w": 450,
+        "x": 1055,
+        "y": 416
+      },
+      "role": "Window",
+      "title": "LanguageWindow"
+    },
+    {
+      "class": "ComboBox",
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 200,
+        "x": 1120,
+        "y": 506
+      },
+      "identifier": "LanguageBox",
+      "role": "ComboBox"
+    },
+    {
+      "class": "Button",
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 100,
+        "x": 1340,
+        "y": 506
+      },
+      "identifier": "okButton",
+      "role": "Button",
+      "title": "ОК"
+    },
+    {
+      "class": "WindowsForms10.Window.8.app.0.27a2811_r8_ad1",
+      "depth": 0,
+      "enabled": false,
+      "frame": {
+        "h": 273,
+        "w": 502,
+        "x": 1029,
+        "y": 379
+      },
+      "identifier": "SplashScreen",
+      "role": "Window",
+      "title": "SplashScreen"
+    },
+    {
+      "class": "WindowsForms10.Window.8.app.0.27a2811_r8_ad1",
+      "depth": 1,
+      "enabled": false,
+      "frame": {
+        "h": 271,
+        "w": 500,
+        "x": 1030,
+        "y": 380
+      },
+      "identifier": "mainPanel",
+      "role": "Pane"
+    },
+    {
+      "class": "WindowsForms10.STATIC.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 30,
+        "w": 250,
+        "x": 1255,
+        "y": 574
+      },
+      "identifier": "label6",
+      "role": "Text",
+      "title": "Copyright 2011-2025\nTerawell."
+    },
+    {
+      "class": "WindowsForms10.STATIC.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 15,
+        "w": 250,
+        "x": 1255,
+        "y": 546
+      },
+      "identifier": "label5",
+      "role": "Text",
+      "title": "Set Language"
+    },
+    {
+      "class": "WindowsForms10.STATIC.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 17,
+        "w": 55,
+        "x": 1445,
+        "y": 457
+      },
+      "identifier": "label2",
+      "role": "Text",
+      "title": "ver6.1.0.1"
+    },
+    {
+      "class": "WindowsForms10.STATIC.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 15,
+        "w": 250,
+        "x": 1255,
+        "y": 531
+      },
+      "identifier": "label4",
+      "role": "Text",
+      "title": "Initialize..."
+    },
+    {
+      "class": "WindowsForms10.Window.8.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 40,
+        "w": 250,
+        "x": 1255,
+        "y": 420
+      },
+      "identifier": "pictureBox_titleLogo",
+      "role": "Pane",
+      "title": "Copyright 2011-2025\nTerawell."
+    },
+    {
+      "class": "WindowsForms10.STATIC.app.0.27a2811_r8_ad1",
+      "depth": 2,
+      "enabled": false,
+      "frame": {
+        "h": 30,
+        "w": 250,
+        "x": 1255,
+        "y": 488
+      },
+      "identifier": "label3",
+      "role": "Text",
+      "title": "designdoll : https://terawell.net/\r\ndoll-atelier : https://doll-a.net/"
+    }
+  ],
+  "truncated": false,
+  "windows": 3
+}

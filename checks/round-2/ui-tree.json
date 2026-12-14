@@ -1,0 +1,101 @@
+{
+  "nodes": [
+    {
+      "class": "Window Class",
+      "depth": 0,
+      "frame": {
+        "h": 799,
+        "w": 1296,
+        "x": 182,
+        "y": 182
+      },
+      "role": "Window",
+      "title": "Doll Studio 3D"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 23,
+        "w": 1280,
+        "x": 190,
+        "y": 190
+      },
+      "identifier": "TitleBar",
+      "role": "TitleBar",
+      "title": "Doll Studio 3D"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 22,
+        "w": 22,
+        "x": 190,
+        "y": 190
+      },
+      "identifier": "SystemMenuBar",
+      "role": "MenuBar",
+      "title": "Системное меню"
+    },
+    {
+      "depth": 3,
+      "frame": {
+        "h": 22,
+        "w": 22,
+        "x": 190,
+        "y": 190
+      },
+      "identifier": "Item 1",
+      "role": "MenuItem",
+      "title": "Система"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 47,
+        "x": 1331,
+        "y": 183
+      },
+      "identifier": "Minimize",
+      "role": "Button",
+      "title": "Свернуть"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 46,
+        "x": 1378,
+        "y": 183
+      },
+      "identifier": "Maximize",
+      "role": "Button",
+      "title": "Развернуть"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 47,
+        "x": 1424,
+        "y": 183
+      },
+      "identifier": "Close",
+      "role": "Button",
+      "title": "Закрыть"
+    },
+    {
+      "class": "Winit Thread Event Target",
+      "depth": 0,
+      "frame": {
+        "h": 16,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "role": "Pane"
+    }
+  ],
+  "truncated": false,
+  "windows": 2
+}

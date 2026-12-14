@@ -1,0 +1,23 @@
+[package]
+name = "doll_studio"
+version = "0.1.0"
+edition = "2021"
+description = "3D Figure Posing, Proportion & Morphing Studio built in Rust + egui + glow (OpenGL 3.3)"
+
+[dependencies]
+eframe = { version = "=0.31.1", default-features = false, features = ["glow", "default_fonts", "accesskit"] }
+egui = "=0.31.1"
+egui_glow = "=0.31.1"
+glow = "=0.16.0"
+png = "=0.17.16"
+bytemuck = "=1.25.2"
+
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"

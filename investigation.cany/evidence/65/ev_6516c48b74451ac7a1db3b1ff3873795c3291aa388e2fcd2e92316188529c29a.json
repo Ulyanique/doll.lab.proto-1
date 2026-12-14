@@ -1,0 +1,69 @@
+{
+  "id": "ev_6516c48b74451ac7a1db3b1ff3873795c3291aa388e2fcd2e92316188529c29a",
+  "subject": {
+    "kind": "directory",
+    "sha256": "19160ad679c8daa4c81034bbd236e8197b8ac06f615bc6ac783d0fe21ad2b075",
+    "name": "6.1.0.1"
+  },
+  "operation": "core_target_triage",
+  "params": {
+    "path": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1"
+  },
+  "result": {
+    "description": "A folder",
+    "game": {
+      "bytes": 45862379,
+      "capped": false,
+      "code_list": null,
+      "engine": "MonoGame / XNA",
+      "files": 170,
+      "found": {
+        "clue": "microsoft.xna.framework.dll",
+        "engine": "mono_game",
+        "note": null,
+        "version": null
+      },
+      "other_code": [],
+      "other_groups": [],
+      "scenes": 0,
+      "stack": []
+    },
+    "kind": "directory",
+    "next_steps": [
+      {
+        "tool": "game_archives_list",
+        "why": "find the archives it packs its files in"
+      },
+      {
+        "tool": "game_pak_list",
+        "why": "list what's in an Unreal pak"
+      }
+    ],
+    "plain_english": "6.1.0.1 is a game made with MonoGame / XNA. Size: 43.7 MB in 170 files.",
+    "recommended_toolsets": [
+      "core",
+      "formats"
+    ],
+    "size": 0
+  },
+  "summary": "6.1.0.1 is a game made with MonoGame / XNA. Size: 43.7 MB in 170 files.",
+  "confidence": "inferred",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.7.0",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "detected_by_content",
+      "message": "the kind is detected from the first bytes and, to break ties, the file name"
+    }
+  ],
+  "coverage": {
+    "status": "unknown"
+  },
+  "locations": [],
+  "links": []
+}

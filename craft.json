@@ -1,0 +1,394 @@
+{
+  "version": 7,
+  "name": "DesignDoll",
+  "request": "Сделать свою версию этого приложения, повторить его основной функционал  проверить что всё работает как в оригинале",
+  "target": {
+    "kind": "local",
+    "path": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1\\DesignDoll.exe"
+  },
+  "stack": "Rust + egui (eframe)",
+  "status": "building",
+  "note": "Waiting 90 seconds before retrying the builder (retry 3 of 3).",
+  "created_ms": 1797257740520,
+  "updated_ms": 1797261268841,
+  "checks": [
+    {
+      "round": 1,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797259736347
+    },
+    {
+      "round": 1,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-1\\screenshot.png",
+        "checks\\round-1\\window.png"
+      ],
+      "at_ms": 1797259757305,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units), act (pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true), hud (3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered).",
+      "artifacts": [
+        "checks\\round-1\\self-test.json"
+      ],
+      "at_ms": 1797259759129,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797259759132,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 1,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1797259759132
+    },
+    {
+      "round": 2,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797259857270
+    },
+    {
+      "round": 2,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-2\\screenshot.png",
+        "checks\\round-2\\window.png"
+      ],
+      "at_ms": 1797259877633,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units), act (pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true), hud (3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered).",
+      "artifacts": [
+        "checks\\round-2\\self-test.json"
+      ],
+      "at_ms": 1797259879415,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797259879415,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 2,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1797259879416
+    },
+    {
+      "round": 3,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797259939616
+    },
+    {
+      "round": 3,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-3\\screenshot.png",
+        "checks\\round-3\\window.png"
+      ],
+      "at_ms": 1797259960018,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units), act (pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true), hud (3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered).",
+      "artifacts": [
+        "checks\\round-3\\self-test.json"
+      ],
+      "at_ms": 1797259961835,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797259961835,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 3,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1797259961835
+    },
+    {
+      "round": 4,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797259939616
+    },
+    {
+      "round": 4,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-3\\screenshot.png",
+        "checks\\round-3\\window.png"
+      ],
+      "at_ms": 1797259960018,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units), act (pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true), hud (3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered).",
+      "artifacts": [
+        "checks\\round-3\\self-test.json"
+      ],
+      "at_ms": 1797259961835,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797259961835,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 4,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1797259961835
+    },
+    {
+      "round": 5,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797259939616
+    },
+    {
+      "round": 5,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-3\\screenshot.png",
+        "checks\\round-3\\window.png"
+      ],
+      "at_ms": 1797259960018,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited/zoomed 133.0 units, IK right wrist moved 27.7 units), act (pose preset applied, morph max vertex delta 3.97, height grew 13.0 units, 1 box created, undo_ok=true), hud (3-column studio layout valid=true, 10/11 IK controllers projected inside main 3D viewport, camera view & effect bar rendered).",
+      "artifacts": [
+        "checks\\round-3\\self-test.json"
+      ],
+      "at_ms": 1797259961835,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797259961835,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 5,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1797259961835
+    }
+  ],
+  "agent_session": "4e0227db-e351-43d7-8f65-946ba11f007e",
+  "agent_session_by": "antigravity",
+  "agent_session_deep": true,
+  "capture_deep": true,
+  "allowed_actions": [],
+  "last_reply": "Изменений для подгонки под стартовую заставку я не вносил, поскольку рабочая 3D-студия уже собирается без ошибок и проходит все шаги самотеста. Сравнение внешнего вида и подписей с эталонным снимком остаётся неподтверждённым: в нём зафиксированы только заставка первого запуска с логотипом и авторскими правами правообладателя, которые нельзя копировать, а не главное рабочее окно программы.",
+  "asset_budget_usd": 5.0,
+  "generate_assets": false
+}
