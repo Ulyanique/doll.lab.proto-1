@@ -573,6 +573,26 @@ impl PoseState {
         self.spine_twist_deg = -self.spine_twist_deg;
         self.head_rot_deg.y = -self.head_rot_deg.y;
         self.head_rot_deg.z = -self.head_rot_deg.z;
+
+        std::mem::swap(&mut self.left_hand_curl, &mut self.right_hand_curl);
+        std::mem::swap(&mut self.left_hand_spread, &mut self.right_hand_spread);
+        std::mem::swap(&mut self.left_foot_pitch_deg, &mut self.right_foot_pitch_deg);
+        for (l, r) in [
+            (bone::L_CLAVICLE, bone::R_CLAVICLE),
+            (bone::L_SHOULDER, bone::R_SHOULDER),
+            (bone::L_ELBOW, bone::R_ELBOW),
+            (bone::L_WRIST, bone::R_WRIST),
+            (bone::L_FINGERTIP, bone::R_FINGERTIP),
+            (bone::L_HIP, bone::R_HIP),
+            (bone::L_KNEE, bone::R_KNEE),
+            (bone::L_FOOT, bone::R_FOOT),
+            (bone::L_TOE, bone::R_TOE),
+        ] {
+            let left = self.fk_euler_deg[l];
+            let right = self.fk_euler_deg[r];
+            self.fk_euler_deg[l] = Vec3::new(right.x, -right.y, -right.z);
+            self.fk_euler_deg[r] = Vec3::new(left.x, -left.y, -left.z);
+        }
     }
 }
 
@@ -1476,5 +1496,31 @@ mod mirror_tests {
         assert_eq!(pose.fk_euler_deg[bone::L_WRIST], Vec3::new(12.0, -23.0, 34.0));
         assert_eq!(pose.left_hand_curl, 0.87);
         assert_eq!(pose.left_hand_spread, 0.64);
+    }
+}
+
+#[cfg(test)]
+mod swap_tests {
+    use super::{bone, PosePreset, PoseState};
+    use crate::math3d::Vec3;
+
+    #[test]
+    fn side_swap_includes_fk_hand_and_foot_controls() {
+        let mut pose = PoseState::from_preset(PosePreset::Standing);
+        pose.fk_euler_deg[bone::L_WRIST] = Vec3::new(10.0, 20.0, 30.0);
+        pose.fk_euler_deg[bone::R_WRIST] = Vec3::new(-5.0, 15.0, -25.0);
+        pose.left_hand_curl = 0.1;
+        pose.right_hand_curl = 0.9;
+        pose.left_hand_spread = 0.2;
+        pose.right_hand_spread = 0.8;
+        pose.left_foot_pitch_deg = -12.0;
+        pose.right_foot_pitch_deg = 33.0;
+        pose.swap_left_right();
+
+        assert_eq!(pose.fk_euler_deg[bone::L_WRIST], Vec3::new(-5.0, -15.0, 25.0));
+        assert_eq!(pose.fk_euler_deg[bone::R_WRIST], Vec3::new(10.0, -20.0, -30.0));
+        assert_eq!((pose.left_hand_curl, pose.right_hand_curl), (0.9, 0.1));
+        assert_eq!((pose.left_hand_spread, pose.right_hand_spread), (0.8, 0.2));
+        assert_eq!((pose.left_foot_pitch_deg, pose.right_foot_pitch_deg), (33.0, -12.0));
     }
 }
