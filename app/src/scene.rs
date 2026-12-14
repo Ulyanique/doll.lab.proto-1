@@ -542,6 +542,14 @@ impl SceneState {
     /// Записывает снимок с предыдущим значением выбранной модели.
     /// Полезно для виджетов egui, сообщающих об изменении уже после редактирования.
     pub fn push_undo_with_model_before(&mut self, model_index: usize, before: DollModel) {
+        let Some(current) = self.models.get(model_index) else { return; };
+        if current.pose == before.pose
+            && current.position == before.position
+            && current.scale == before.scale
+            && current.morph == before.morph
+        {
+            return;
+        }
         self.push_undo();
         if let Some(snapshot) = self.undo_stack.last_mut() {
             if let Some(model) = snapshot.models.get_mut(model_index) {

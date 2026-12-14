@@ -241,7 +241,7 @@ pub struct SketchStroke {
 }
 
 /// Состояние `PoseTag`: IK-цели, наклоны корпуса/головы, флаги ассистентов и ручные FK-углы.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PoseState {
     /// Смещение таза относительно bind-позы (в локальных координатах модели).
     pub pelvis_offset: Vec3,
@@ -597,7 +597,7 @@ impl PoseState {
 }
 
 /// Параметры пропорций и роста модели (`ScaleTag`, базовый рост `158.0 см`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ScaleState {
     /// Целевой рост модели в сантиметрах (по умолчанию `158.0`).
     pub height_cm: f32,
@@ -644,7 +644,7 @@ impl ScaleState {
 }
 
 /// Состояние морфинга (`MorphingTag`): веса для каждого из 18 морф-таргетов + региональный фильтр.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MorphState {
     /// Веса морф-таргетов (в диапазоне `-0.5..1.5`, обычно `0.0..1.0`).
     pub weights: Vec<f32>,
@@ -669,7 +669,7 @@ impl MorphState {
 }
 
 /// Мировая позиция и поворот модели (`PositionTag`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PositionState {
     pub position: Vec3,
     pub rotation_deg: Vec3,

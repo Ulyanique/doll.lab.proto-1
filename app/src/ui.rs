@@ -16,7 +16,7 @@ use crate::assets::StudioAssets;
 use crate::camera::{CameraState, GuidesMode, PerspectiveType};
 use crate::math3d::{Vec2, Vec3, ViewportRect};
 use crate::renderer::{build_draw_packet, GlStudioRenderer};
-use crate::rig::{bone, MorphRegionFilter, PoseHandleId, PosePreset, VisibilityMode};
+use crate::rig::{bone, DollModel, MorphRegionFilter, PoseHandleId, PosePreset, VisibilityMode};
 use crate::scene::{ActiveTag, PoseEditMode, RenderMode, SceneState, SelectedObject};
 use crate::selftest::HudMetrics;
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2 as EguiVec2};
@@ -727,14 +727,22 @@ fn undo_edit_started(ui: &egui::Ui) -> bool {
     })
 }
 
-fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
-    if undo_edit_started(ui) {
-        if let Some(index) = scene.selected_model_index() {
-            if let Some(before) = scene.models.get(index).cloned() {
-                scene.push_undo_with_model_before(index, before);
-            }
-        }
+fn capture_edit_before(ui: &egui::Ui, scene: &SceneState) -> Option<(usize, DollModel)> {
+    if !undo_edit_started(ui) {
+        return None;
     }
+    let index = scene.selected_model_index()?;
+    Some((index, scene.models.get(index)?.clone()))
+}
+
+fn commit_edit_before(scene: &mut SceneState, before: Option<(usize, DollModel)>) {
+    if let Some((index, model)) = before {
+        scene.push_undo_with_model_before(index, model);
+    }
+}
+
+fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let undo_before = capture_edit_before(ui, scene);
     ui.horizontal(|ui| {
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::IkControllers, "IK Маркеры");
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::FkBones, "FK Кости");
@@ -861,15 +869,11 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
             }
         }
     }
+    commit_edit_before(scene, undo_before);
 }
 
 fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
-    let Some(model_index) = scene.selected_model_index() else { return; };
-    if undo_edit_started(ui) {
-        if let Some(before) = scene.models.get(model_index).cloned() {
-            scene.push_undo_with_model_before(model_index, before);
-        }
-    }
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     d |= ui.add(egui::Slider::new(&mut m.position.position.x, -120.0..=120.0).text("Позиция X")).changed();
@@ -895,17 +899,11 @@ fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &S
     if d {
         m.dirty = true;
     }
+    commit_edit_before(scene, undo_before);
 }
 
 fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
-    let Some(model_index) = scene.selected_model_index() else { return; };
-    let primary_pressed = undo_edit_started(ui);
-    if primary_pressed {
-        if let Some(before) = scene.models.get(model_index).cloned() {
-            // Capture on mouse-down, before a slider drag can alter the value on later frames.
-            scene.push_undo_with_model_before(model_index, before);
-        }
-    }
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(
@@ -937,15 +935,11 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
         m.rebuild(assets);
         m.snap_to_ground(assets);
     }
+    commit_edit_before(scene, undo_before);
 }
 
 fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets, morph_tab: &mut usize) {
-    let Some(model_index) = scene.selected_model_index() else { return; };
-    if undo_edit_started(ui) {
-        if let Some(before) = scene.models.get(model_index).cloned() {
-            scene.push_undo_with_model_before(model_index, before);
-        }
-    }
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut dirty = false;
 
@@ -986,15 +980,11 @@ fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
     if dirty {
         m.dirty = true;
     }
+    commit_edit_before(scene, undo_before);
 }
 
 fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
-    let Some(model_index) = scene.selected_model_index() else { return; };
-    if undo_edit_started(ui) {
-        if let Some(before) = scene.models.get(model_index).cloned() {
-            scene.push_undo_with_model_before(model_index, before);
-        }
-    }
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(RichText::new("Кисти рук (HandTag):").strong());
@@ -1016,6 +1006,7 @@ fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &
         m.dirty = true;
         m.rebuild(assets);
     }
+    commit_edit_before(scene, undo_before);
 }
 
 fn draw_box_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
