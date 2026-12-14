@@ -778,6 +778,9 @@ impl DollModel {
 
     /// Ставит нижнюю точку фигуры точно на плоскость пола `Y = 0` (`Ctrl+G` / `MOVE_GROUND`).
     pub fn snap_to_ground(&mut self, assets: &StudioAssets) {
+        if self.locked {
+            return;
+        }
         if self.dirty {
             self.rebuild(assets);
         }
@@ -857,6 +860,9 @@ impl DollModel {
 
     /// Поворачивает голову и шею модели в сторону текущей камеры (`Повернуть лицо к камере`).
     pub fn look_at_camera(&mut self, camera_world_pos: Vec3) {
+        if self.locked {
+            return;
+        }
         let inv_world = self.position.world_matrix().inverse();
         let local_cam = inv_world.transform_point3(camera_world_pos);
         let head_pos = inv_world.transform_point3(self.world_bone_pos[bone::HEAD]);

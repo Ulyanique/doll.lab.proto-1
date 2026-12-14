@@ -697,12 +697,18 @@ impl SceneState {
 
     /// Применяет пресет позы к выбранной модели с сохранением в Undo и привязкой к полу.
     pub fn apply_pose_preset(&mut self, preset: PosePreset, assets: &StudioAssets) {
+        if self.selected_model().map_or(false, |model| model.locked) {
+            return;
+        }
         self.push_undo();
         self.apply_pose_preset_without_undo(preset, assets);
     }
 
     /// Применяет пресет без создания истории; для UI, уже сохранившего исходный снимок.
     pub fn apply_pose_preset_without_undo(&mut self, preset: PosePreset, assets: &StudioAssets) {
+        if self.selected_model().map_or(false, |model| model.locked) {
+            return;
+        }
         if let Some(m) = self.selected_model_mut() {
             m.pose = PoseState::from_preset(preset);
             m.dirty = true;

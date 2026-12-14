@@ -229,14 +229,16 @@ pub fn draw_studio_frame(
                                     scene.pose_slots[s] = Some(m.pose.clone());
                                     scene.set_status(format!("Поза сохранена в слот P{}", s + 1));
                                 }
-                            } else if let Some(saved) = scene.pose_slots[s].clone() {
-                                scene.push_undo();
-                                if let Some(m) = scene.selected_model_mut() {
-                                    m.pose = saved;
-                                    m.dirty = true;
-                                    m.rebuild(assets);
+                            } else if !scene.selected_model().map_or(false, |model| model.locked) {
+                                if let Some(saved) = scene.pose_slots[s].clone() {
+                                    scene.push_undo();
+                                    if let Some(m) = scene.selected_model_mut() {
+                                        m.pose = saved;
+                                        m.dirty = true;
+                                        m.rebuild(assets);
+                                    }
+                                    scene.set_status(format!("Загружена поза из слота P{}", s + 1));
                                 }
-                                scene.set_status(format!("Загружена поза из слота P{}", s + 1));
                             }
                         }
                         if s % 3 == 2 {
@@ -394,15 +396,24 @@ pub fn draw_studio_frame(
                     .color(Color32::from_rgb(130, 155, 255)),
             );
             ui.add_space(2.0);
-            egui::ScrollArea::vertical().id_salt("inspector_scroll").show(ui, |ui| {
-                match scene.active_tag {
-                    ActiveTag::Pose => draw_pose_inspector(ui, scene, assets),
-                    ActiveTag::Position => draw_position_inspector(ui, scene, assets),
-                    ActiveTag::Scale => draw_scale_inspector(ui, scene, assets),
-                    ActiveTag::Morphing => draw_morph_inspector(ui, scene, assets, &mut inter.morph_tab),
-                    ActiveTag::HandFoot => draw_hand_foot_inspector(ui, scene, assets),
-                    ActiveTag::BoxTool => draw_box_inspector(ui, scene),
-                }
+            let selected_locked = match scene.selected {
+                SelectedObject::Model(i) => scene.models.get(i).is_some_and(|m| m.locked),
+                SelectedObject::Box(i) => scene.boxes.get(i).is_some_and(|b| b.locked),
+            };
+            if selected_locked {
+                ui.label(RichText::new("Объект заблокирован").small().weak());
+            }
+            ui.add_enabled_ui(!selected_locked, |ui| {
+                egui::ScrollArea::vertical().id_salt("inspector_scroll").show(ui, |ui| {
+                    match scene.active_tag {
+                        ActiveTag::Pose => draw_pose_inspector(ui, scene, assets),
+                        ActiveTag::Position => draw_position_inspector(ui, scene, assets),
+                        ActiveTag::Scale => draw_scale_inspector(ui, scene, assets),
+                        ActiveTag::Morphing => draw_morph_inspector(ui, scene, assets, &mut inter.morph_tab),
+                        ActiveTag::HandFoot => draw_hand_foot_inspector(ui, scene, assets),
+                        ActiveTag::BoxTool => draw_box_inspector(ui, scene),
+                    }
+                });
             });
         });
     metrics.right_panel_w = right_resp.response.rect.width();
