@@ -613,8 +613,6 @@ pub struct ScaleState {
     pub leg_length: f32,
     /// Общая полнота/толщина тела (`0.7..1.45`).
     pub body_thickness: f32,
-    /// Симметричный режим (`ScaleTag.symmetry = true`).
-    pub symmetry: bool,
 }
 
 impl Default for ScaleState {
@@ -627,7 +625,6 @@ impl Default for ScaleState {
             arm_length: 1.0,
             leg_length: 1.0,
             body_thickness: 1.0,
-            symmetry: true,
         }
     }
 }
