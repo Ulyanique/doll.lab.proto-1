@@ -69,7 +69,11 @@ impl DollStudioApp {
             let ctrl = i.modifiers.ctrl || i.modifiers.command;
             let alt = i.modifiers.alt;
             if ctrl && i.key_pressed(egui::Key::Z) {
-                self.scene.undo(&self.assets);
+                if i.modifiers.shift {
+                    self.scene.redo(&self.assets);
+                } else {
+                    self.scene.undo(&self.assets);
+                }
             }
             if ctrl && i.key_pressed(egui::Key::Y) {
                 self.scene.redo(&self.assets);

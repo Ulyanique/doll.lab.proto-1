@@ -55,7 +55,7 @@ pub fn draw_studio_frame(
                 if ui.button("< Назад").on_hover_text("Отменить (Ctrl+Z)").clicked() {
                     scene.undo(assets);
                 }
-                if ui.button("Вперёд >").on_hover_text("Повторить (Ctrl+Y)").clicked() {
+                if ui.button("Вперёд >").on_hover_text("Повторить (Ctrl+Y / Ctrl+Shift+Z)").clicked() {
                     scene.redo(assets);
                 }
                 ui.separator();
