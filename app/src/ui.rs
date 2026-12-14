@@ -128,6 +128,7 @@ pub fn draw_studio_frame(
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let l_lbl = if scene.models[i].locked { "З" } else { "О" };
                             if ui.small_button(l_lbl).on_hover_text("Блокировка (З=Закрыт / О=Открыт)").clicked() {
+                                scene.push_undo();
                                 scene.models[i].locked = !scene.models[i].locked;
                             }
                             let v_lbl = match scene.models[i].visibility {
@@ -136,6 +137,7 @@ pub fn draw_studio_frame(
                                 VisibilityMode::Hidden => "Х",
                             };
                             if ui.small_button(v_lbl).on_hover_text("Видимость: Вид / Полупрозр. / Скрыт").clicked() {
+                                scene.push_undo();
                                 scene.models[i].visibility = match scene.models[i].visibility {
                                     VisibilityMode::Visible => VisibilityMode::Alpha,
                                     VisibilityMode::Alpha => VisibilityMode::Hidden,
@@ -162,6 +164,7 @@ pub fn draw_studio_frame(
                                 VisibilityMode::Hidden => "Х",
                             };
                             if ui.small_button(v_lbl).clicked() {
+                                scene.push_undo();
                                 scene.boxes[i].visibility = match scene.boxes[i].visibility {
                                     VisibilityMode::Visible => VisibilityMode::Alpha,
                                     VisibilityMode::Alpha => VisibilityMode::Hidden,
