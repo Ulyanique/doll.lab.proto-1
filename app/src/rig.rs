@@ -527,6 +527,20 @@ impl PoseState {
         self.chest_rot_deg.y = 0.0;
         self.chest_rot_deg.z = 0.0;
         self.spine_twist_deg = 0.0;
+        for (l, r) in [
+            (bone::L_CLAVICLE, bone::R_CLAVICLE),
+            (bone::L_SHOULDER, bone::R_SHOULDER),
+            (bone::L_ELBOW, bone::R_ELBOW),
+            (bone::L_WRIST, bone::R_WRIST),
+            (bone::L_FINGERTIP, bone::R_FINGERTIP),
+            (bone::L_HIP, bone::R_HIP),
+            (bone::L_KNEE, bone::R_KNEE),
+            (bone::L_FOOT, bone::R_FOOT),
+            (bone::L_TOE, bone::R_TOE),
+        ] {
+            let v = self.fk_euler_deg[r];
+            self.fk_euler_deg[l] = Vec3::new(v.x, -v.y, -v.z);
+        }
     }
 
     /// Полностью отражает позу (обмен левой и правой сторон `L ↔ R`).
@@ -1443,5 +1457,24 @@ fn align_foot_horizontal(
         let q = Quat::from_rotation_arc(cur, target_dir);
         apply_world_delta_to_local(foot_b, q, assets, local_rot, model_rot);
         recompute_fk_all(assets, local_rot, local_trans, model_rot, model_pos);
+    }
+}
+
+#[cfg(test)]
+mod mirror_tests {
+    use super::{bone, PosePreset, PoseState};
+    use crate::math3d::Vec3;
+
+    #[test]
+    fn right_to_left_mirrors_fk_bones_and_hand_controls() {
+        let mut pose = PoseState::from_preset(PosePreset::Standing);
+        pose.fk_euler_deg[bone::R_WRIST] = Vec3::new(12.0, 23.0, -34.0);
+        pose.right_hand_curl = 0.87;
+        pose.right_hand_spread = 0.64;
+        pose.mirror_right_to_left();
+
+        assert_eq!(pose.fk_euler_deg[bone::L_WRIST], Vec3::new(12.0, -23.0, 34.0));
+        assert_eq!(pose.left_hand_curl, 0.87);
+        assert_eq!(pose.left_hand_spread, 0.64);
     }
 }
