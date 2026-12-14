@@ -79,11 +79,13 @@ impl DollStudioApp {
                 self.scene.redo(&self.assets);
             }
             if ctrl && i.key_pressed(egui::Key::G) {
-                self.scene.push_undo();
-                if let Some(m) = self.scene.selected_model_mut() {
-                    m.snap_to_ground(&self.assets);
+                if self.scene.selected_model().map_or(false, |model| !model.locked) {
+                    self.scene.push_undo();
+                    if let Some(m) = self.scene.selected_model_mut() {
+                        m.snap_to_ground(&self.assets);
+                    }
+                    self.scene.set_status("Модель поставлена на пол (Ctrl+G)");
                 }
-                self.scene.set_status("Модель поставлена на пол (Ctrl+G)");
             }
             if alt && i.key_pressed(egui::Key::S) {
                 self.scene.silhouette_mode = !self.scene.silhouette_mode;

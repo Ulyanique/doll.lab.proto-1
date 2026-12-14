@@ -640,7 +640,13 @@ fn handle_main_viewport_input(
 
     // 2. Поиск наведения на IK-маркер
     inter.hovered_handle = None;
-    if resp.hovered() && scene.draw_controllers && !alt && !space && !rmb_down {
+    if resp.hovered()
+        && scene.draw_controllers
+        && !alt
+        && !space
+        && !rmb_down
+        && !scene.selected_model().map_or(false, |model| model.locked)
+    {
         if let (Some(hp), Some(m)) = (hover_pos, scene.selected_model()) {
             let mp = Vec2::new(hp.x, hp.y);
             let mut best = 15.0_f32;
