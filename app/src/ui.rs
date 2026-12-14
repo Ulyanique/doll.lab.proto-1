@@ -17,7 +17,7 @@ use crate::camera::{CameraState, GuidesMode, PerspectiveType};
 use crate::math3d::{Vec2, Vec3, ViewportRect};
 use crate::renderer::{build_draw_packet, GlStudioRenderer};
 use crate::rig::{bone, DollModel, MorphRegionFilter, PoseHandleId, PosePreset, VisibilityMode};
-use crate::scene::{ActiveTag, PoseEditMode, RenderMode, SceneState, SelectedObject};
+use crate::scene::{ActiveTag, BoxObject, PoseEditMode, RenderMode, SceneState, SelectedObject};
 use crate::selftest::HudMetrics;
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2 as EguiVec2};
 use std::sync::{Arc, Mutex};
@@ -783,6 +783,48 @@ fn commit_edit_before(ui: &egui::Ui, scene: &mut SceneState, before: Option<(usi
     }
 }
 
+fn capture_box_edit_before(ui: &egui::Ui, scene: &SceneState, index: usize) -> Option<(usize, Arc<BoxObject>)> {
+    const PENDING_ID: &str = "doll-studio-pending-undo-box";
+    let pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let key_started = ui.input(|i| {
+        !i.modifiers.ctrl && !i.modifiers.alt
+            && [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::ArrowUp,
+                egui::Key::ArrowDown, egui::Key::Enter, egui::Key::Space]
+                .iter().any(|key| i.key_pressed(*key))
+    });
+    let down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if !down && !released && !pressed {
+        ui.data_mut(|data| data.remove_temp::<(usize, Arc<BoxObject>)>(egui::Id::new(PENDING_ID)));
+    }
+    if pressed {
+        let object = Arc::new(scene.boxes.get(index)?.clone());
+        ui.data_mut(|data| data.insert_temp(egui::Id::new(PENDING_ID), (index, Arc::clone(&object))));
+        return Some((index, object));
+    }
+    if key_started {
+        return Some((index, Arc::new(scene.boxes.get(index)?.clone())));
+    }
+    ui.data(|data| data.get_temp::<(usize, Arc<BoxObject>)>(egui::Id::new(PENDING_ID)))
+}
+
+fn commit_box_edit_before(ui: &egui::Ui, scene: &mut SceneState, before: Option<(usize, Arc<BoxObject>)>) {
+    const PENDING_ID: &str = "doll-studio-pending-undo-box";
+    let down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if down && !released {
+        return;
+    }
+    let pending = if released {
+        ui.data_mut(|data| data.remove_temp::<(usize, Arc<BoxObject>)>(egui::Id::new(PENDING_ID)))
+    } else {
+        None
+    };
+    if let Some((index, object)) = pending.or(before) {
+        scene.push_undo_with_box_before(index, (*object).clone());
+    }
+}
+
 fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
     let undo_before = capture_edit_before(ui, scene);
     ui.horizontal(|ui| {
@@ -1062,6 +1104,7 @@ fn draw_box_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
         _ => if !scene.boxes.is_empty() { Some(0) } else { None },
     };
     if let Some(bi) = sel_box {
+        let undo_before = capture_box_edit_before(ui, scene, bi);
         let bx = &mut scene.boxes[bi];
         ui.add(egui::Slider::new(&mut bx.position.x, -120.0..=120.0).text("Позиция X"));
         ui.add(egui::Slider::new(&mut bx.position.y, 0.0..=80.0).text("Высота Y"));
@@ -1075,6 +1118,7 @@ fn draw_box_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
             bx.position.x = (bx.position.x / 5.0).round() * 5.0;
             bx.position.z = (bx.position.z / 5.0).round() * 5.0;
         }
+        commit_box_edit_before(ui, scene, undo_before);
     } else {
         ui.label("Нажмите «+ Новая коробка» для создания 3D-ориентира.");
     }

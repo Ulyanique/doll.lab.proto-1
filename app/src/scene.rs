@@ -558,6 +558,27 @@ impl SceneState {
         }
     }
 
+    /// Записывает снимок только если свойства коробки действительно изменились.
+    pub fn push_undo_with_box_before(&mut self, box_index: usize, before: BoxObject) {
+        let Some(current) = self.boxes.get(box_index) else { return; };
+        if current.position == before.position
+            && current.size == before.size
+            && current.yaw_deg == before.yaw_deg
+            && current.visibility == before.visibility
+            && current.locked == before.locked
+            && current.color == before.color
+            && current.name == before.name
+        {
+            return;
+        }
+        self.push_undo();
+        if let Some(snapshot) = self.undo_stack.last_mut() {
+            if let Some(object) = snapshot.boxes.get_mut(box_index) {
+                *object = before;
+            }
+        }
+    }
+
     /// Сохраняет текущее состояние сцены в стек Undo (макс. 30 снимков) и очищает Redo.
     pub fn push_undo(&mut self) {
         if self.undo_stack.len() >= 30 {
