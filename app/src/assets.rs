@@ -311,3 +311,37 @@ impl StudioAssets {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::StudioAssets;
+
+    #[test]
+    fn embedded_bundle_matches_declared_mesh_contracts() {
+        let assets = StudioAssets::load_embedded();
+        assert_eq!(assets.bones.len(), 27);
+        assert_eq!(assets.vertices.len(), 13_231);
+        assert_eq!(assets.indices.len(), 77_958);
+        assert_eq!(assets.morphs.len(), 18);
+        assert_eq!(assets.simple_parts.len(), 4);
+        assert!(assets.base_height_units > 1.0);
+
+        assert!(assets.indices.iter().all(|&index| (index as usize) < assets.vertices.len()));
+        for vertex in &assets.vertices {
+            assert!(vertex.bone_indices.iter().all(|&bone| (bone as usize) < assets.bones.len()));
+            assert!(vertex.bone_weights.iter().all(|weight| weight.is_finite() && *weight >= 0.0));
+        }
+        for morph in &assets.morphs {
+            assert!(morph.deltas.iter().all(|(index, delta)| {
+                (*index as usize) < assets.vertices.len()
+                    && delta.x.is_finite()
+                    && delta.y.is_finite()
+                    && delta.z.is_finite()
+            }));
+        }
+        for part in &assets.simple_parts {
+            assert_eq!(part.positions.len(), part.normals.len());
+            assert!(part.indices.iter().all(|&index| (index as usize) < part.positions.len()));
+        }
+    }
+}
