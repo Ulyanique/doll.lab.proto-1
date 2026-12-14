@@ -716,28 +716,47 @@ fn handle_main_viewport_input(
     }
 }
 
-fn undo_edit_started(ui: &egui::Ui) -> bool {
-    ui.input(|i| {
-        let pointer = i.pointer.button_pressed(egui::PointerButton::Primary);
-        let keyboard = !i.modifiers.ctrl && !i.modifiers.alt
+fn capture_edit_before(ui: &egui::Ui, scene: &SceneState) -> Option<(usize, Arc<DollModel>)> {
+    const PENDING_ID: &str = "doll-studio-pending-undo-model";
+    let key_started = ui.input(|i| {
+        !i.modifiers.ctrl && !i.modifiers.alt
             && [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::ArrowUp,
                 egui::Key::ArrowDown, egui::Key::Enter, egui::Key::Space]
-                .iter().any(|key| i.key_pressed(*key));
-        pointer || keyboard
-    })
-}
-
-fn capture_edit_before(ui: &egui::Ui, scene: &SceneState) -> Option<(usize, DollModel)> {
-    if !undo_edit_started(ui) {
-        return None;
+                .iter().any(|key| i.key_pressed(*key))
+    });
+    let pointer_pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let pointer_down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let pointer_released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if !pointer_down && !pointer_released && !pointer_pressed {
+        ui.data_mut(|data| data.remove_temp::<(usize, Arc<DollModel>)>(egui::Id::new(PENDING_ID)));
     }
-    let index = scene.selected_model_index()?;
-    Some((index, scene.models.get(index)?.clone()))
+    if pointer_pressed {
+        let index = scene.selected_model_index()?;
+        let model = Arc::new(scene.models.get(index)?.clone());
+        ui.data_mut(|data| data.insert_temp(egui::Id::new(PENDING_ID), (index, Arc::clone(&model))));
+        return Some((index, model));
+    }
+    if key_started {
+        let index = scene.selected_model_index()?;
+        return Some((index, Arc::new(scene.models.get(index)?.clone())));
+    }
+    ui.data(|data| data.get_temp::<(usize, Arc<DollModel>)>(egui::Id::new(PENDING_ID)))
 }
 
-fn commit_edit_before(scene: &mut SceneState, before: Option<(usize, DollModel)>) {
-    if let Some((index, model)) = before {
-        scene.push_undo_with_model_before(index, model);
+fn commit_edit_before(ui: &egui::Ui, scene: &mut SceneState, before: Option<(usize, Arc<DollModel>)>) {
+    const PENDING_ID: &str = "doll-studio-pending-undo-model";
+    let pointer_down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let pointer_released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if pointer_down && !pointer_released {
+        return;
+    }
+    let pending = if pointer_released {
+        ui.data_mut(|data| data.remove_temp::<(usize, Arc<DollModel>)>(egui::Id::new(PENDING_ID)))
+    } else {
+        None
+    };
+    if let Some((index, model)) = pending.or(before) {
+        scene.push_undo_with_model_before(index, (*model).clone());
     }
 }
 
@@ -869,7 +888,7 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
             }
         }
     }
-    commit_edit_before(scene, undo_before);
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
@@ -899,7 +918,7 @@ fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &S
     if d {
         m.dirty = true;
     }
-    commit_edit_before(scene, undo_before);
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
@@ -935,7 +954,7 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
         m.rebuild(assets);
         m.snap_to_ground(assets);
     }
-    commit_edit_before(scene, undo_before);
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets, morph_tab: &mut usize) {
@@ -980,7 +999,7 @@ fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
     if dirty {
         m.dirty = true;
     }
-    commit_edit_before(scene, undo_before);
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
@@ -1006,7 +1025,7 @@ fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &
         m.dirty = true;
         m.rebuild(assets);
     }
-    commit_edit_before(scene, undo_before);
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_box_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
