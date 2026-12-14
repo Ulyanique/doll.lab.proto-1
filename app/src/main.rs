@@ -61,6 +61,10 @@ impl DollStudioApp {
     }
 
     fn handle_hotkeys(&mut self, ctx: &egui::Context) {
+        // Do not steal editing shortcuts from text fields (e.g. labels or numeric editors).
+        if ctx.wants_keyboard_input() {
+            return;
+        }
         ctx.input(|i| {
             let ctrl = i.modifiers.ctrl || i.modifiers.command;
             let alt = i.modifiers.alt;
