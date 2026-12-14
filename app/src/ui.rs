@@ -959,10 +959,11 @@ fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(RichText::new("Кисти рук (HandTag):").strong());
+    ui.label(RichText::new("Общая форма кисти; отдельные пальцы не представлены в скелете.").small().weak());
     d |= ui.add(egui::Slider::new(&mut m.pose.left_hand_curl, 0.0..=1.0).text("Лев. сжатие")).changed();
     d |= ui.add(egui::Slider::new(&mut m.pose.right_hand_curl, 0.0..=1.0).text("Прав. сжатие")).changed();
-    d |= ui.add(egui::Slider::new(&mut m.pose.left_hand_spread, 0.0..=1.0).text("Лев. пальцы")).changed();
-    d |= ui.add(egui::Slider::new(&mut m.pose.right_hand_spread, 0.0..=1.0).text("Прав. пальцы")).changed();
+    d |= ui.add(egui::Slider::new(&mut m.pose.left_hand_spread, 0.0..=1.0).text("Лев. раскрытие")).changed();
+    d |= ui.add(egui::Slider::new(&mut m.pose.right_hand_spread, 0.0..=1.0).text("Прав. раскрытие")).changed();
     ui.horizontal(|ui| {
         if ui.button("Открыта").clicked() { m.pose.left_hand_curl = 0.0; m.pose.right_hand_curl = 0.0; d = true; }
         if ui.button("Расслабл.").clicked() { m.pose.left_hand_curl = 0.25; m.pose.right_hand_curl = 0.25; d = true; }

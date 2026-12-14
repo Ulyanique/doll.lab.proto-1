@@ -15,7 +15,7 @@ Based on the current source tree and `app/README.md`:
 | Pose/body/hand libraries | Partial | Define a versioned user-library format, browse/apply workflows, and drag/drop. |
 | Save/load and interchange | Gap/unclear | Design a versioned project format; add round-trip tests before claiming compatibility. |
 | OBJ export and external model import/bone binding | Gap/unclear | Specify supported formats, topology/rig expectations, validation, and export tests. |
-| Finger controller | Gap/unclear | Extend rig/control model and UI with articulated fingers; test posing and mirroring. |
+| Finger controller | Partial (aggregate hand shape only) | Current bundled skeleton has one terminal fingertip bone per hand; add true articulated digit bones/controllers and test posing and mirroring. |
 | 3D painting / per-model annotations | Gap/unclear | Prototype UV/paint data persistence and brush interaction, then document limitations. |
 | Model synthesis / blending | Gap/unclear | Define compatible model data and interpolation rules; test topology and morph continuity. |
 | Doll-Atelier upload/sharing | Gap/unclear | Treat as a separate integration; require explicit user action and documented service/API terms. |

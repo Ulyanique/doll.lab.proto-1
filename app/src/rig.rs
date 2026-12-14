@@ -1130,6 +1130,14 @@ impl DollModel {
             let curl_r = Quat::from_rotation_x((self.pose.right_hand_curl * 22.0).to_radians());
             local_rot[bone::L_WRIST] = (local_rot[bone::L_WRIST] * curl_l).normalize();
             local_rot[bone::R_WRIST] = (local_rot[bone::R_WRIST] * curl_r).normalize();
+            // The bundled rig has one terminal fingertip bone per hand (not individual digits).
+            // Use it as an aggregate hand-shape control; spread is mirrored across the body.
+            let finger_l = Quat::from_rotation_x((self.pose.left_hand_curl.clamp(0.0, 1.0) * 45.0).to_radians())
+                * Quat::from_rotation_z(((self.pose.left_hand_spread.clamp(0.0, 1.0) - 0.5) * 28.0).to_radians());
+            let finger_r = Quat::from_rotation_x((self.pose.right_hand_curl.clamp(0.0, 1.0) * 45.0).to_radians())
+                * Quat::from_rotation_z(-((self.pose.right_hand_spread.clamp(0.0, 1.0) - 0.5) * 28.0).to_radians());
+            local_rot[bone::L_FINGERTIP] = (local_rot[bone::L_FINGERTIP] * finger_l).normalize();
+            local_rot[bone::R_FINGERTIP] = (local_rot[bone::R_FINGERTIP] * finger_r).normalize();
             compute_fk(&local_rot, &local_trans, &mut model_rot, &mut model_pos);
         }
 
