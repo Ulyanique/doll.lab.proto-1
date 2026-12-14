@@ -851,6 +851,12 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
 }
 
 fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let Some(model_index) = scene.selected_model_index() else { return; };
+    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+        if let Some(before) = scene.models.get(model_index).cloned() {
+            scene.push_undo_with_model_before(model_index, before);
+        }
+    }
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     d |= ui.add(egui::Slider::new(&mut m.position.position.x, -120.0..=120.0).text("Позиция X")).changed();
@@ -921,6 +927,12 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
 }
 
 fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets, morph_tab: &mut usize) {
+    let Some(model_index) = scene.selected_model_index() else { return; };
+    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+        if let Some(before) = scene.models.get(model_index).cloned() {
+            scene.push_undo_with_model_before(model_index, before);
+        }
+    }
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut dirty = false;
 
@@ -964,6 +976,12 @@ fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
 }
 
 fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let Some(model_index) = scene.selected_model_index() else { return; };
+    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+        if let Some(before) = scene.models.get(model_index).cloned() {
+            scene.push_undo_with_model_before(model_index, before);
+        }
+    }
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(RichText::new("Кисти рук (HandTag):").strong());
