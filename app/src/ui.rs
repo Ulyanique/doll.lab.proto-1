@@ -356,14 +356,6 @@ pub fn draw_studio_frame(
                 });
 
                 ui.horizontal(|ui| {
-                    let cur_p = scene.active_camera().perspective;
-                    for &pt in &PerspectiveType::ALL {
-                        if ui.selectable_label(cur_p == pt, pt.label_ru()).clicked() {
-                            scene.active_camera_mut().perspective = pt;
-                        }
-                    }
-                });
-                ui.horizontal(|ui| {
                     let cur_g = scene.active_camera().guides;
                     for &gm in &GuidesMode::ALL {
                         if ui.selectable_label(cur_g == gm, gm.label_ru()).clicked() {
@@ -371,15 +363,26 @@ pub fn draw_studio_frame(
                         }
                     }
                 });
-                ui.horizontal(|ui| {
-                    let cam = scene.active_camera_mut();
-                    ui.label("FOV:");
-                    ui.add(egui::Slider::new(&mut cam.fov, 5.0..=120.0).suffix("°").max_decimals(0));
-                });
-                ui.horizontal(|ui| {
-                    let cam = scene.active_camera_mut();
-                    ui.label("Крен:");
-                    ui.add(egui::Slider::new(&mut cam.roll, -180.0..=180.0).suffix("°").max_decimals(0));
+                let camera_controls_enabled = !scene.active_camera().locked;
+                ui.add_enabled_ui(camera_controls_enabled, |ui| {
+                    ui.horizontal(|ui| {
+                        let cur_p = scene.active_camera().perspective;
+                        for &pt in &PerspectiveType::ALL {
+                            if ui.selectable_label(cur_p == pt, pt.label_ru()).clicked() {
+                                scene.active_camera_mut().perspective = pt;
+                            }
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        let cam = scene.active_camera_mut();
+                        ui.label("FOV:");
+                        ui.add(egui::Slider::new(&mut cam.fov, 5.0..=120.0).suffix("°").max_decimals(0));
+                    });
+                    ui.horizontal(|ui| {
+                        let cam = scene.active_camera_mut();
+                        ui.label("Крен:");
+                        ui.add(egui::Slider::new(&mut cam.roll, -180.0..=180.0).suffix("°").max_decimals(0));
+                    });
                 });
                 ui.separator();
             }
