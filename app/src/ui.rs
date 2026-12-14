@@ -879,6 +879,13 @@ fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &S
 }
 
 fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let Some(model_index) = scene.selected_model_index() else { return; };
+    let primary_pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let before = if primary_pressed {
+        scene.models.get(model_index).cloned()
+    } else {
+        None
+    };
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(
@@ -909,6 +916,9 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
         m.dirty = true;
         m.rebuild(assets);
         m.snap_to_ground(assets);
+        if let Some(before) = before {
+            scene.push_undo_with_model_before(model_index, before);
+        }
     }
 }
 

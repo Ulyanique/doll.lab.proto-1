@@ -539,6 +539,17 @@ impl SceneState {
         self.models.get_mut(idx)
     }
 
+    /// Записывает снимок с предыдущим значением выбранной модели.
+    /// Полезно для виджетов egui, сообщающих об изменении уже после редактирования.
+    pub fn push_undo_with_model_before(&mut self, model_index: usize, before: DollModel) {
+        self.push_undo();
+        if let Some(snapshot) = self.undo_stack.last_mut() {
+            if let Some(model) = snapshot.models.get_mut(model_index) {
+                *model = before;
+            }
+        }
+    }
+
     /// Сохраняет текущее состояние сцены в стек Undo (макс. 30 снимков) и очищает Redo.
     pub fn push_undo(&mut self) {
         if self.undo_stack.len() >= 30 {
