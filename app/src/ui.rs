@@ -374,7 +374,7 @@ pub fn draw_studio_frame(
                 ui.horizontal(|ui| {
                     let cam = scene.active_camera_mut();
                     ui.label("FOV:");
-                    ui.add(egui::Slider::new(&mut cam.fov, 5.0..=110.0).suffix("°").max_decimals(0));
+                    ui.add(egui::Slider::new(&mut cam.fov, 5.0..=120.0).suffix("°").max_decimals(0));
                 });
                 ui.horizontal(|ui| {
                     let cam = scene.active_camera_mut();
