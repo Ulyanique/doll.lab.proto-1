@@ -716,8 +716,19 @@ fn handle_main_viewport_input(
     }
 }
 
+fn undo_edit_started(ui: &egui::Ui) -> bool {
+    ui.input(|i| {
+        let pointer = i.pointer.button_pressed(egui::PointerButton::Primary);
+        let keyboard = !i.modifiers.ctrl && !i.modifiers.alt
+            && [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::ArrowUp,
+                egui::Key::ArrowDown, egui::Key::Enter, egui::Key::Space]
+                .iter().any(|key| i.key_pressed(*key));
+        pointer || keyboard
+    })
+}
+
 fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
-    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+    if undo_edit_started(ui) {
         if let Some(index) = scene.selected_model_index() {
             if let Some(before) = scene.models.get(index).cloned() {
                 scene.push_undo_with_model_before(index, before);
@@ -854,7 +865,7 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
 
 fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
     let Some(model_index) = scene.selected_model_index() else { return; };
-    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+    if undo_edit_started(ui) {
         if let Some(before) = scene.models.get(model_index).cloned() {
             scene.push_undo_with_model_before(model_index, before);
         }
@@ -888,7 +899,7 @@ fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &S
 
 fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
     let Some(model_index) = scene.selected_model_index() else { return; };
-    let primary_pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let primary_pressed = undo_edit_started(ui);
     if primary_pressed {
         if let Some(before) = scene.models.get(model_index).cloned() {
             // Capture on mouse-down, before a slider drag can alter the value on later frames.
@@ -930,7 +941,7 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
 
 fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets, morph_tab: &mut usize) {
     let Some(model_index) = scene.selected_model_index() else { return; };
-    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+    if undo_edit_started(ui) {
         if let Some(before) = scene.models.get(model_index).cloned() {
             scene.push_undo_with_model_before(model_index, before);
         }
@@ -979,7 +990,7 @@ fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
 
 fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
     let Some(model_index) = scene.selected_model_index() else { return; };
-    if ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+    if undo_edit_started(ui) {
         if let Some(before) = scene.models.get(model_index).cloned() {
             scene.push_undo_with_model_before(model_index, before);
         }
