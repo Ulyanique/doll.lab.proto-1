@@ -78,6 +78,14 @@ impl DollStudioApp {
             if ctrl && i.key_pressed(egui::Key::Y) {
                 self.scene.redo(&self.assets);
             }
+            if ctrl && i.key_pressed(egui::Key::S) {
+                if let Err(e) = self.scene.save_scene_to_file(std::path::Path::new("saves/scene_slot1.dds")) {
+                    self.scene.set_status(format!("Ошибка сохранения: {e}"));
+                }
+            }
+            if ctrl && i.key_pressed(egui::Key::D) {
+                self.scene.duplicate_selected_model(&self.assets);
+            }
             if ctrl && i.key_pressed(egui::Key::G) {
                 if self.scene.selected_model().map_or(false, |model| !model.locked) {
                     self.scene.push_undo();
@@ -111,7 +119,11 @@ impl DollStudioApp {
                 if i.key_pressed(egui::Key::Num3) { self.scene.active_tag = ActiveTag::Scale; }
                 if i.key_pressed(egui::Key::Num4) { self.scene.active_tag = ActiveTag::Morphing; }
                 if i.key_pressed(egui::Key::Num5) { self.scene.active_tag = ActiveTag::HandFoot; }
-                if i.key_pressed(egui::Key::Num6) { self.scene.active_tag = ActiveTag::BoxTool; }
+                if i.key_pressed(egui::Key::Num6) { self.scene.active_tag = ActiveTag::Synthesis; }
+                if i.key_pressed(egui::Key::Num7) { self.scene.active_tag = ActiveTag::BoxTool; }
+                if i.key_pressed(egui::Key::Num8) { self.scene.active_tag = ActiveTag::Sketch; }
+                if i.key_pressed(egui::Key::Num9) { self.scene.active_tag = ActiveTag::Effect; }
+                if i.key_pressed(egui::Key::Num0) { self.scene.active_tag = ActiveTag::Library; }
                 if i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals) {
                     self.scene.working_camera.zoom(1.0);
                 }
@@ -152,6 +164,40 @@ impl eframe::App for DollStudioApp {
             self.self_test.is_none(),
             dt,
         );
+
+        // Аппаратный экспорт чистого PNG без интерфейса по кнопке «PNG»
+        if let Some(export_path) = self.scene.pending_export_png.take() {
+            let export_cam = if self.scene.show_camera_view {
+                self.scene.active_camera().clone()
+            } else {
+                self.scene.working_camera.clone()
+            };
+            let pkt = Arc::new(renderer::build_draw_packet(
+                &self.scene,
+                &self.assets,
+                &export_cam,
+                1280.0 / 960.0,
+                false,
+            ));
+            let gl_r = Arc::clone(&self.gl_renderer);
+            let screen_rect = ctx.screen_rect();
+            ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Debug,
+                egui::Id::new("offscreen_png_export"),
+            ))
+            .add(egui::PaintCallback {
+                rect: screen_rect,
+                callback: Arc::new(egui_glow::CallbackFn::new(move |_info, painter| {
+                    let mut guard = gl_r.lock().unwrap();
+                    let gl = painter.gl();
+                    let r = guard.get_or_insert_with(|| unsafe { GlStudioRenderer::new(gl) });
+                    if let Err(e) = unsafe { r.render_offscreen_png(gl, &pkt, 1280, 960, &export_path) } {
+                        eprintln!("Offscreen PNG export error: {e}");
+                    }
+                })),
+            });
+            self.scene.set_status("Чистый PNG сохранён: exports/render.png");
+        }
 
         // Выполнение самотеста `--self-test`
         if let Some(runner) = self.self_test.as_mut() {

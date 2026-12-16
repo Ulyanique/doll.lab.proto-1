@@ -40,6 +40,9 @@ pub struct SelfTestRunner {
     height_growth_units: f32,
     undo_restored: bool,
     boxes_created: usize,
+    sketch_hits: usize,
+    obj_exported_tris: usize,
+    save_load_ok: bool,
     hud_visible_handles: usize,
     hud_layout_valid: bool,
 }
@@ -61,6 +64,9 @@ impl SelfTestRunner {
             height_growth_units: 0.0,
             undo_restored: false,
             boxes_created: 0,
+            sketch_hits: 0,
+            obj_exported_tris: 0,
+            save_load_ok: false,
             hud_visible_handles: 0,
             hud_layout_valid: false,
         }
@@ -131,6 +137,21 @@ impl SelfTestRunner {
                 let before_undo = scene.boxes.len();
                 let ok = scene.undo(assets);
                 self.undo_restored = ok && scene.boxes.len() < before_undo;
+
+                // Проверяем SketchTag raycast, экспорт OBJ и сохранение/загрузку сцены
+                let ray_o = Vec3::new(0.0, 52.0, 120.0);
+                let ray_d = Vec3::new(0.0, 0.0, -1.0);
+                if let Some(m) = scene.selected_model() {
+                    self.sketch_hits = m.raycast_surface_for_sketch(ray_o, ray_d, assets, true).len();
+                }
+                let obj_p = std::path::Path::new("shots/selftest_export.obj");
+                if let Ok(tris) = scene.export_selected_obj(assets, obj_p) {
+                    self.obj_exported_tris = tris;
+                }
+                let save_p = std::path::Path::new("shots/selftest_scene.dds");
+                self.save_load_ok = scene.save_scene_to_file(save_p).is_ok()
+                    && scene.load_scene_from_file(save_p, assets).is_ok();
+
                 scene.active_material_idx = 0;
                 scene.working_camera = crate::camera::CameraState::default_working();
                 scene.apply_pose_preset(PosePreset::Contrapposto, assets);
@@ -165,7 +186,10 @@ impl SelfTestRunner {
                 let act_ok = self.morph_vertex_delta > 0.5
                     && self.height_growth_units > 6.0
                     && self.boxes_created >= 1
-                    && self.undo_restored;
+                    && self.undo_restored
+                    && self.sketch_hits >= 1
+                    && self.obj_exported_tris >= 25000
+                    && self.save_load_ok;
                 let hud_ok = self.hud_layout_valid && self.hud_visible_handles >= 8;
 
                 return Some(vec![
@@ -181,8 +205,8 @@ impl SelfTestRunner {
                         step: "act",
                         passed: act_ok,
                         detail: format!(
-                            "pose preset applied, morph max vertex delta {:.2}, height grew {:.1} units, {} box created, undo_ok={}",
-                            self.morph_vertex_delta, self.height_growth_units, self.boxes_created, self.undo_restored
+                            "pose preset applied, morph delta {:.2}, height grew {:.1}, {} box, undo={}, sketch_hits={}, obj_tris={}, save_load={}",
+                            self.morph_vertex_delta, self.height_growth_units, self.boxes_created, self.undo_restored, self.sketch_hits, self.obj_exported_tris, self.save_load_ok
                         ),
                     },
                     TestStepResult {

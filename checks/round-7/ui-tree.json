@@ -1,0 +1,1830 @@
+{
+  "nodes": [
+    {
+      "class": "Window Class",
+      "depth": 0,
+      "frame": {
+        "h": 799,
+        "w": 1296,
+        "x": 130,
+        "y": 130
+      },
+      "role": "Window",
+      "title": "Doll Studio 3D"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 23,
+        "w": 1280,
+        "x": 138,
+        "y": 138
+      },
+      "identifier": "TitleBar",
+      "role": "TitleBar",
+      "title": "Doll Studio 3D"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 22,
+        "w": 22,
+        "x": 138,
+        "y": 138
+      },
+      "identifier": "SystemMenuBar",
+      "role": "MenuBar",
+      "title": "Системное меню"
+    },
+    {
+      "depth": 3,
+      "frame": {
+        "h": 22,
+        "w": 22,
+        "x": 138,
+        "y": 138
+      },
+      "identifier": "Item 1",
+      "role": "MenuItem",
+      "title": "Система"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 47,
+        "x": 1279,
+        "y": 131
+      },
+      "identifier": "Minimize",
+      "role": "Button",
+      "title": "Свернуть"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 46,
+        "x": 1326,
+        "y": 131
+      },
+      "identifier": "Maximize",
+      "role": "Button",
+      "title": "Развернуть"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 30,
+        "w": 47,
+        "x": 1372,
+        "y": 131
+      },
+      "identifier": "Close",
+      "role": "Button",
+      "title": "Закрыть"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 32,
+        "x": 146,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Файл"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 46,
+        "x": 183,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Правка"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 25,
+        "x": 235,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Вид"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 49,
+        "x": 265,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Модель"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 48,
+        "x": 319,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Камера"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 69,
+        "x": 373,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Библиотека"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 33,
+        "x": 447,
+        "y": 163
+      },
+      "role": "Button",
+      "title": "Окна"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 79,
+        "x": 146,
+        "y": 189
+      },
+      "role": "Text",
+      "title": "DOLL STUDIO"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 61,
+        "x": 241,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "< Назад"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 67,
+        "x": 307,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Вперёд >"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 59,
+        "x": 391,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Шейдер"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 86,
+        "x": 455,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Шейд+Сетка"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 52,
+        "x": 547,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Каркас"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 63,
+        "x": 605,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Манекен"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 51,
+        "x": 673,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Скелет"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 51,
+        "x": 740,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Силуэт"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 61,
+        "x": 796,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Зеркало"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 34,
+        "x": 863,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Пол"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 37,
+        "x": 903,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Тень"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 59,
+        "x": 945,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Бел.фон"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 59,
+        "x": 1009,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Кам.вид"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 43,
+        "x": 1084,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Сохр."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 41,
+        "x": 1133,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Загр."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 37,
+        "x": 1180,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "PNG"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 33,
+        "x": 1223,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "OBJ"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 41,
+        "x": 1261,
+        "y": 187
+      },
+      "role": "Button",
+      "title": "Язык"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 101,
+        "x": 1308,
+        "y": 189
+      },
+      "role": "Text",
+      "title": "158 см  |  7.2 гол."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 92,
+        "x": 146,
+        "y": 215
+      },
+      "role": "Text",
+      "title": "Объекты сцены"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 45,
+        "x": 146,
+        "y": 236
+      },
+      "role": "Button",
+      "title": "+Мод"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 35,
+        "x": 196,
+        "y": 236
+      },
+      "role": "Button",
+      "title": "Коп."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 52,
+        "x": 237,
+        "y": 236
+      },
+      "role": "Button",
+      "title": "+Проп"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 40,
+        "x": 295,
+        "y": 236
+      },
+      "role": "Button",
+      "title": "Удал."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 67,
+        "x": 146,
+        "y": 262
+      },
+      "role": "Button",
+      "title": "Модель 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 21,
+        "x": 326,
+        "y": 264
+      },
+      "role": "Button",
+      "title": "О"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 19,
+        "x": 302,
+        "y": 264
+      },
+      "role": "Button",
+      "title": "В"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 123,
+        "x": 146,
+        "y": 288
+      },
+      "role": "Button",
+      "title": "Заметка / Группа"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 103,
+        "x": 146,
+        "y": 324
+      },
+      "role": "Text",
+      "title": "Теги модели (1–0)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 345
+      },
+      "role": "Button",
+      "title": "Поза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 345
+      },
+      "role": "Button",
+      "title": "Позиция"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 371
+      },
+      "role": "Button",
+      "title": "Масштаб"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 371
+      },
+      "role": "Button",
+      "title": "Морфинг"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 397
+      },
+      "role": "Button",
+      "title": "Кисти/Стопы"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 397
+      },
+      "role": "Button",
+      "title": "Синтез"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 423
+      },
+      "role": "Button",
+      "title": "Пропы"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 423
+      },
+      "role": "Button",
+      "title": "Рисование"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 449
+      },
+      "role": "Button",
+      "title": "Шейдер"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 449
+      },
+      "role": "Button",
+      "title": "Библиотека"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 99,
+        "x": 146,
+        "y": 485
+      },
+      "role": "Text",
+      "title": "Ракурсы 3D вида"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Фронт"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Спина"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 532
+      },
+      "role": "Button",
+      "title": "Слева"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 532
+      },
+      "role": "Button",
+      "title": "Справа"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 558
+      },
+      "role": "Button",
+      "title": "Сверху"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 558
+      },
+      "role": "Button",
+      "title": "Снизу"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 146,
+        "y": 584
+      },
+      "role": "Button",
+      "title": "Фокус (F)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 94,
+        "x": 244,
+        "y": 584
+      },
+      "role": "Button",
+      "title": "Сброс вида"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 138,
+        "x": 146,
+        "y": 620
+      },
+      "role": "Text",
+      "title": "Слоты поз (Shift=Сохр.)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 146,
+        "y": 641
+      },
+      "role": "Button",
+      "title": "P1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 210,
+        "y": 641
+      },
+      "role": "Button",
+      "title": "P2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 274,
+        "y": 641
+      },
+      "role": "Button",
+      "title": "P3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 146,
+        "y": 667
+      },
+      "role": "Button",
+      "title": "P4"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 210,
+        "y": 667
+      },
+      "role": "Button",
+      "title": "P5"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 60,
+        "x": 274,
+        "y": 667
+      },
+      "role": "Button",
+      "title": "P6"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 48,
+        "w": 140,
+        "x": 146,
+        "y": 703
+      },
+      "role": "Text",
+      "title": "ПКМ / Alt+ЛКМ: орбита\nСКМ / Пробел: панорама\nКолесо: зум | ПКМ+WASD: полёт\nЛКМ по маркеру: поза | Ctrl+G: пол"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 708,
+        "w": 10,
+        "x": 351,
+        "y": 213
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 142,
+        "x": 1101,
+        "y": 215
+      },
+      "role": "Text",
+      "title": "Вид с камеры: Камера 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 39,
+        "x": 1370,
+        "y": 215
+      },
+      "role": "Button",
+      "title": "Блок"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 210,
+        "w": 309,
+        "x": 1101,
+        "y": 241
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 20,
+        "x": 1101,
+        "y": 458
+      },
+      "role": "Button",
+      "title": "<"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 20,
+        "x": 1126,
+        "y": 458
+      },
+      "role": "Button",
+      "title": ">"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 43,
+        "x": 1152,
+        "y": 458
+      },
+      "role": "Button",
+      "title": "+Кам"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 61,
+        "x": 1201,
+        "y": 458
+      },
+      "role": "Button",
+      "title": "3D→Кам"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 61,
+        "x": 1268,
+        "y": 458
+      },
+      "role": "Button",
+      "title": "Кам→3D"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 33,
+        "x": 1101,
+        "y": 480
+      },
+      "role": "Button",
+      "title": "Нет"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 44,
+        "x": 1139,
+        "y": 480
+      },
+      "role": "Button",
+      "title": "Трети"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 45,
+        "x": 1188,
+        "y": 480
+      },
+      "role": "Button",
+      "title": "Крест"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 52,
+        "x": 1238,
+        "y": 480
+      },
+      "role": "Button",
+      "title": "Золото"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 45,
+        "x": 1296,
+        "y": 480
+      },
+      "role": "Button",
+      "title": "Треуг."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 54,
+        "x": 1101,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Normal"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 45,
+        "x": 1160,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Ortho"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 36,
+        "x": 1210,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Fake"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 36,
+        "x": 1252,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Real"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 37,
+        "x": 1293,
+        "y": 506
+      },
+      "role": "Button",
+      "title": "Lens"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 26,
+        "x": 1101,
+        "y": 532
+      },
+      "role": "Text",
+      "title": "FOV:"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1132,
+        "y": 532
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1237,
+        "y": 532
+      },
+      "role": "Spinner",
+      "value": "26°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 31,
+        "x": 1101,
+        "y": 558
+      },
+      "role": "Text",
+      "title": "Крен:"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1137,
+        "y": 558
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1242,
+        "y": 558
+      },
+      "role": "Spinner",
+      "value": "0°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 89,
+        "x": 1101,
+        "y": 594
+      },
+      "role": "Text",
+      "title": "Свойства: Поза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 302,
+        "w": 309,
+        "x": 1101,
+        "y": 617
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 81,
+        "x": 1101,
+        "y": 617
+      },
+      "role": "Button",
+      "title": "IK Маркеры"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 61,
+        "x": 1187,
+        "y": 617
+      },
+      "role": "Button",
+      "title": "FK Кости"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 12,
+        "w": 52,
+        "x": 1101,
+        "y": 647
+      },
+      "role": "Text",
+      "title": "Пресеты поз:"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1101,
+        "y": 663
+      },
+      "role": "Button",
+      "title": "Стоя"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 77,
+        "x": 1172,
+        "y": 663
+      },
+      "role": "Button",
+      "title": "Контрапост"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1252,
+        "y": 663
+      },
+      "role": "Button",
+      "title": "Шаг"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1323,
+        "y": 663
+      },
+      "role": "Button",
+      "title": "Бег"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1101,
+        "y": 688
+      },
+      "role": "Button",
+      "title": "Сидя"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1172,
+        "y": 688
+      },
+      "role": "Button",
+      "title": "Прыжок"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1252,
+        "y": 688
+      },
+      "role": "Button",
+      "title": "Герой"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1323,
+        "y": 688
+      },
+      "role": "Button",
+      "title": "Бой"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1101,
+        "y": 713
+      },
+      "role": "Button",
+      "title": "Полёт"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1172,
+        "y": 713
+      },
+      "role": "Button",
+      "title": "Подиум"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1252,
+        "y": 713
+      },
+      "role": "Button",
+      "title": "Поклон"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1323,
+        "y": 713
+      },
+      "role": "Button",
+      "title": "T-Поза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 68,
+        "x": 1101,
+        "y": 743
+      },
+      "role": "Button",
+      "title": "Зерк L→R"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 69,
+        "x": 1174,
+        "y": 743
+      },
+      "role": "Button",
+      "title": "Зерк R→L"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 80,
+        "x": 1248,
+        "y": 743
+      },
+      "role": "Button",
+      "title": "Обмен L↔R"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 76,
+        "x": 1101,
+        "y": 769
+      },
+      "role": "Button",
+      "title": "Лицо→Кам"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 52,
+        "x": 1182,
+        "y": 769
+      },
+      "role": "Button",
+      "title": "На пол"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 81,
+        "x": 1240,
+        "y": 769
+      },
+      "role": "Button",
+      "title": "Сброс позы"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 83,
+        "x": 1101,
+        "y": 805
+      },
+      "role": "CheckBox",
+      "title": "Подд. плеч"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 81,
+        "x": 1189,
+        "y": 805
+      },
+      "role": "CheckBox",
+      "title": "Авто-стопа"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 87,
+        "x": 1101,
+        "y": 827
+      },
+      "role": "CheckBox",
+      "title": "Маркеры IK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 82,
+        "x": 1193,
+        "y": 827
+      },
+      "role": "CheckBox",
+      "title": "Центр тяж."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 94,
+        "x": 1101,
+        "y": 849
+      },
+      "role": "CheckBox",
+      "title": "Линия спины"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 70,
+        "x": 1200,
+        "y": 849
+      },
+      "role": "CheckBox",
+      "title": "Горизонт"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 232,
+        "x": 1101,
+        "y": 871
+      },
+      "role": "CheckBox",
+      "title": "Mini-вид (+90° при перетаскивании)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 903
+      },
+      "role": "Slider",
+      "title": "Скруч. спины"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 903
+      },
+      "role": "Spinner",
+      "title": "Скруч. спины",
+      "value": "0°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 78,
+        "x": 1251,
+        "y": 905
+      },
+      "role": "Text",
+      "title": "Скруч. спины"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 929
+      },
+      "role": "Slider",
+      "title": "Наклон груди"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 929
+      },
+      "role": "Spinner",
+      "title": "Наклон груди",
+      "value": "-2°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 79,
+        "x": 1251,
+        "y": 931
+      },
+      "role": "Text",
+      "title": "Наклон груди"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 955
+      },
+      "role": "Slider",
+      "title": "Бок. наклон"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 955
+      },
+      "role": "Spinner",
+      "title": "Бок. наклон",
+      "value": "7.5°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 68,
+        "x": 1251,
+        "y": 957
+      },
+      "role": "Text",
+      "title": "Бок. наклон"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 981
+      },
+      "role": "Slider",
+      "title": "Поворот гол."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 981
+      },
+      "role": "Spinner",
+      "title": "Поворот гол.",
+      "value": "12°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 75,
+        "x": 1251,
+        "y": 983
+      },
+      "role": "Text",
+      "title": "Поворот гол."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 1007
+      },
+      "role": "Slider",
+      "title": "Наклон гол."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 1007
+      },
+      "role": "Spinner",
+      "title": "Наклон гол.",
+      "value": "3°"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 68,
+        "x": 1251,
+        "y": 1009
+      },
+      "role": "Text",
+      "title": "Наклон гол."
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 100,
+        "x": 1101,
+        "y": 1033
+      },
+      "role": "Slider",
+      "title": "Высота таза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 22,
+        "w": 40,
+        "x": 1206,
+        "y": 1033
+      },
+      "role": "Spinner",
+      "title": "Высота таза",
+      "value": "-0.6"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 69,
+        "x": 1251,
+        "y": 1035
+      },
+      "role": "Text",
+      "title": "Высота таза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 302,
+        "w": 2,
+        "x": 1408,
+        "y": 617
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 708,
+        "w": 10,
+        "x": 1088,
+        "y": 213
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 721,
+        "x": 364,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 364,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 422,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 480,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 538,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 596,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 654,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 712,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 770,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 828,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 886,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 944,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1002,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1060,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1118,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1176,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1234,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 42,
+        "w": 54,
+        "x": 1292,
+        "y": 857
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 12,
+        "w": 317,
+        "x": 364,
+        "y": 903
+      },
+      "role": "Text",
+      "title": "Готово: ПКМ — вращение, СКМ/Пробел — панорама, ЛКМ по маркеру — поза"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 642,
+        "w": 737,
+        "x": 356,
+        "y": 213
+      },
+      "role": "Custom"
+    },
+    {
+      "class": "Winit Thread Event Target",
+      "depth": 0,
+      "frame": {
+        "h": 16,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "role": "Pane"
+    }
+  ],
+  "truncated": false,
+  "windows": 2
+}

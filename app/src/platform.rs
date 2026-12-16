@@ -84,19 +84,30 @@ pub fn configure_egui_style_and_fonts(ctx: &egui::Context) {
     }
     ctx.set_fonts(fonts);
 
-    // Тёмная студийная палитра DesignDoll (`WindowTopColor=(80,80,82)` -> `WindowBottomColor=(20,20,22)`)
+    // Тёмная студийная палитра DesignDoll 6.1 (графитово-угольный WPF-стиль с чёткими границами 1px)
     let mut visuals = egui::Visuals::dark();
-    visuals.window_fill = egui::Color32::from_rgb(38, 40, 44);
-    visuals.panel_fill = egui::Color32::from_rgb(36, 38, 42);
-    visuals.faint_bg_color = egui::Color32::from_rgb(46, 48, 54);
-    visuals.extreme_bg_color = egui::Color32::from_rgb(24, 26, 30);
-    visuals.selection.bg_fill = egui::Color32::from_rgb(80, 90, 235); // PoseControllerSelectColor
-    visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(145, 160, 255));
-    visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(52, 55, 62);
-    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(68, 72, 82);
-    visuals.widgets.active.bg_fill = egui::Color32::from_rgb(80, 90, 235);
-    visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(225, 228, 234));
+    visuals.window_fill = egui::Color32::from_rgb(34, 36, 40);
+    visuals.panel_fill = egui::Color32::from_rgb(32, 34, 38);
+    visuals.faint_bg_color = egui::Color32::from_rgb(42, 45, 51);
+    visuals.extreme_bg_color = egui::Color32::from_rgb(22, 24, 28);
+    visuals.selection.bg_fill = egui::Color32::from_rgb(72, 108, 224);
+    visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(138, 168, 255));
+    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(56, 60, 68));
+    visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(224, 228, 235));
+    visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(46, 49, 56);
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(62, 66, 76));
+    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(62, 67, 78);
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(112, 138, 220));
+    visuals.widgets.active.bg_fill = egui::Color32::from_rgb(72, 108, 224);
+    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(232, 158, 56));
+    visuals.window_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(64, 68, 78));
+    visuals.window_corner_radius = egui::CornerRadius::same(4);
     ctx.set_visuals(visuals);
+
+    let mut style = (*ctx.style()).clone();
+    style.spacing.item_spacing = egui::vec2(5.0, 4.0);
+    style.spacing.button_padding = egui::vec2(6.0, 2.5);
+    ctx.set_style(style);
 }
 
 /// Сохраняет сырой RGBA-буфер OpenGL (`bottom-up`) в PNG-файл (`top-down`).

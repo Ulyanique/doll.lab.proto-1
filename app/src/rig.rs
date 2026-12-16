@@ -31,7 +31,7 @@
 //! - **Граничное условие**: при растяжении цели IK дальше суммы длин двух сегментов (`L1 + L2`) `acos`
 //!   получает аргумент `> 1.0` и даёт `NaN`. Решение: строгое ограничение `dist ∈ [|L1 - L2| + 0.08, L1 + L2 - 0.08]`.
 
-use crate::assets::StudioAssets;
+use crate::assets::{SkinnedAsset, StudioAssets};
 use crate::math3d::{Mat4, Quat, Vec3};
 
 /// Индексы ключевых костей скелета `baseModel.xnb` (27 костей).
@@ -240,6 +240,224 @@ pub struct SketchStroke {
     pub points: Vec<SketchPoint>,
 }
 
+/// Поза одного пальца в 22-костной артикулированной кисти (`HandTag`, `handModel.xnb`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FingerPose {
+    /// Сгиб всех 3 фаланг пальца (`0.0` = прямой, `1.0` = плотный кулак).
+    pub curl: f32,
+    /// Отведение/разведение пальца в стороны (`-1.0..1.0`).
+    pub spread: f32,
+}
+
+impl Default for FingerPose {
+    fn default() -> Self {
+        Self { curl: 0.22, spread: 0.0 }
+    }
+}
+
+/// Названия 5 пальцев в порядке массива `HandPoseState::fingers`.
+pub const FINGER_NAMES_RU: [&str; 5] = ["Большой", "Указат.", "Средний", "Безым.", "Мизинец"];
+pub const FINGER_NAMES_EN: [&str; 5] = ["Thumb", "Index", "Middle", "Ring", "Little"];
+
+/// Полная поза 5 пальцев для одной кисти (`HandTag`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HandPoseState {
+    /// `[0]=Thumb, [1]=Index, [2]=Middle, [3]=Ring, [4]=Little`.
+    pub fingers: [FingerPose; 5],
+}
+
+impl Default for HandPoseState {
+    fn default() -> Self {
+        Self::from_preset(HandPreset::Relaxed)
+    }
+}
+
+/// 10 классических пресетов жестов кисти (`HandTag`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HandPreset {
+    Open,
+    Relaxed,
+    Fist,
+    Point,
+    Peace,
+    Pinch,
+    HoldPen,
+    HoldSword,
+    Grab,
+    Rock,
+}
+
+impl HandPreset {
+    pub const ALL: [Self; 10] = [
+        Self::Open,
+        Self::Relaxed,
+        Self::Fist,
+        Self::Point,
+        Self::Peace,
+        Self::Pinch,
+        Self::HoldPen,
+        Self::HoldSword,
+        Self::Grab,
+        Self::Rock,
+    ];
+
+    pub fn label_ru(self) -> &'static str {
+        match self {
+            Self::Open => "Открыта",
+            Self::Relaxed => "Расслабл.",
+            Self::Fist => "Кулак",
+            Self::Point => "Указать",
+            Self::Peace => "Мир (V)",
+            Self::Pinch => "Щипок",
+            Self::HoldPen => "Перо",
+            Self::HoldSword => "Меч",
+            Self::Grab => "Хват",
+            Self::Rock => "Рок",
+        }
+    }
+}
+
+impl HandPoseState {
+    /// Создаёт анатомический жест кисти из 10 пресетов `HandPreset`.
+    pub fn from_preset(preset: HandPreset) -> Self {
+        let f = |curl, spread| FingerPose { curl, spread };
+        let fingers = match preset {
+            HandPreset::Open => [f(0.02, 0.35), f(0.02, 0.25), f(0.02, 0.0), f(0.03, -0.22), f(0.04, -0.35)],
+            HandPreset::Relaxed => [f(0.22, 0.10), f(0.18, 0.05), f(0.25, 0.0), f(0.32, -0.05), f(0.38, -0.08)],
+            HandPreset::Fist => [f(0.88, -0.25), f(0.98, 0.0), f(1.00, 0.0), f(1.00, 0.0), f(1.00, 0.0)],
+            HandPreset::Point => [f(0.75, -0.20), f(0.02, 0.05), f(0.95, 0.0), f(0.98, 0.0), f(0.98, 0.0)],
+            HandPreset::Peace => [f(0.82, -0.22), f(0.02, 0.38), f(0.04, -0.28), f(0.96, 0.0), f(0.98, 0.0)],
+            HandPreset::Pinch => [f(0.58, -0.15), f(0.62, 0.0), f(0.18, 0.05), f(0.24, -0.04), f(0.30, -0.08)],
+            HandPreset::HoldPen => [f(0.50, -0.10), f(0.52, 0.04), f(0.58, 0.0), f(0.75, -0.05), f(0.82, -0.08)],
+            HandPreset::HoldSword => [f(0.74, -0.18), f(0.82, 0.04), f(0.86, 0.0), f(0.88, 0.0), f(0.90, 0.0)],
+            HandPreset::Grab => [f(0.45, 0.20), f(0.58, 0.15), f(0.62, 0.0), f(0.64, -0.12), f(0.66, -0.20)],
+            HandPreset::Rock => [f(0.78, -0.18), f(0.03, 0.18), f(0.96, 0.0), f(0.98, 0.0), f(0.04, -0.22)],
+        };
+        Self { fingers }
+    }
+
+    /// Средний сгиб пальцев `0..1` (для синхронизации с упрощённой кистью основного 27-костного скелета).
+    pub fn avg_curl(&self) -> f32 {
+        self.fingers.iter().map(|f| f.curl).sum::<f32>() * 0.2
+    }
+
+    /// Среднее разведение пальцев `0..1`.
+    pub fn avg_spread(&self) -> f32 {
+        (self.fingers.iter().map(|f| f.spread.abs()).sum::<f32>() * 0.2 * 2.0).clamp(0.0, 1.0)
+    }
+}
+
+/// Выполняет реальный 22-костный FK + 4-костный LBS-скиннинг модели `handModel.xnb`
+/// по углам всех 5 пальцев `HandPoseState`.
+///
+/// # Инварианты
+/// - Возвращает `positions` и нормированные `normals` длины `hand.vertices.len()` (`1 116`).
+/// - Кисть центрируется около начала координат для удобного 3D-превью в `HandTag`.
+/// - При `is_left == true` отражает X для визуализации левой кисти.
+pub fn skin_hand_mesh(
+    hand: &SkinnedAsset,
+    pose: &HandPoseState,
+    is_left: bool,
+) -> (Vec<Vec3>, Vec<Vec3>) {
+    let nb = hand.bones.len();
+    let mut local_rot: Vec<Quat> = hand.bones.iter().map(|b| b.bind_rot).collect();
+    let local_trans: Vec<Vec3> = hand.bones.iter().map(|b| b.bind_trans).collect();
+
+    // Карта костей handModel.xnb:
+    // Little: 2,3,4; Ring: 6,7,8; Middle: 10,11,12; Index: 14,15,16; Thumb: 18,19,20
+    let chains: [(usize, [usize; 3], bool); 5] = [
+        (0, [18, 19, 20], true),  // Thumb
+        (1, [14, 15, 16], false), // Index
+        (2, [10, 11, 12], false), // Middle
+        (3, [6, 7, 8], false),    // Ring
+        (4, [2, 3, 4], false),    // Little
+    ];
+
+    for (f_idx, joints, is_thumb) in chains {
+        let fp = pose.fingers[f_idx];
+        let curl = fp.curl.clamp(0.0, 1.15);
+        let spread = fp.spread.clamp(-1.0, 1.0);
+        if is_thumb {
+            // Большой палец противопоставляется ладони (оси Y + X)
+            let q0 = Quat::from_rotation_y((-18.0 - curl * 42.0 + spread * 25.0).to_radians())
+                * Quat::from_rotation_x((curl * 32.0).to_radians());
+            let q1 = Quat::from_rotation_x((curl * 48.0).to_radians());
+            let q2 = Quat::from_rotation_x((curl * 55.0).to_radians());
+            if joints[2] < nb {
+                local_rot[joints[0]] = (local_rot[joints[0]] * q0).normalize();
+                local_rot[joints[1]] = (local_rot[joints[1]] * q1).normalize();
+                local_rot[joints[2]] = (local_rot[joints[2]] * q2).normalize();
+            }
+        } else {
+            // 4 основных пальца: MCP (сгиб + разведение), PIP (основной сгиб), DIP (концевой сгиб)
+            let q0 = Quat::from_rotation_y((spread * 24.0).to_radians())
+                * Quat::from_rotation_x((curl * 78.0).to_radians());
+            let q1 = Quat::from_rotation_x((curl * 92.0).to_radians());
+            let q2 = Quat::from_rotation_x((curl * 68.0).to_radians());
+            if joints[2] < nb {
+                local_rot[joints[0]] = (local_rot[joints[0]] * q0).normalize();
+                local_rot[joints[1]] = (local_rot[joints[1]] * q1).normalize();
+                local_rot[joints[2]] = (local_rot[joints[2]] * q2).normalize();
+            }
+        }
+    }
+
+    let mut mrot = vec![Quat::IDENTITY; nb];
+    let mut mpos = vec![Vec3::ZERO; nb];
+    for i in 0..nb {
+        let p = hand.bones[i].parent;
+        if p < 0 {
+            mrot[i] = local_rot[i];
+            mpos[i] = local_trans[i];
+        } else {
+            let pu = p as usize;
+            mrot[i] = (mrot[pu] * local_rot[i]).normalize();
+            mpos[i] = mpos[pu] + mrot[pu] * local_trans[i];
+        }
+    }
+
+    let mut skin_rot = vec![Quat::IDENTITY; nb];
+    let mut skin_trans = vec![Vec3::ZERO; nb];
+    for i in 0..nb {
+        skin_rot[i] = (mrot[i] * hand.bones[i].inv_rot).normalize();
+        skin_trans[i] = mpos[i] + mrot[i] * hand.bones[i].inv_trans;
+    }
+
+    // Центрируем кисть (оригинал Z ∈ [0, 8.2]) и ставим вертикально пальцами вверх для удобного осмотра
+    let center = Vec3::new(0.0, -0.5, 4.1);
+    let orient = Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+    let mirror_x = if is_left { -1.0_f32 } else { 1.0_f32 };
+
+    let mut out_pos = Vec::with_capacity(hand.vertices.len());
+    let mut out_norm = Vec::with_capacity(hand.vertices.len());
+    for v in &hand.vertices {
+        let mut p = Vec3::ZERO;
+        let mut n = Vec3::ZERO;
+        let mut wsum = 0.0_f32;
+        for k in 0..4 {
+            let w = v.bone_weights[k];
+            if w > 1e-5 {
+                let bi = (v.bone_indices[k] as usize).min(nb - 1);
+                p += (skin_rot[bi] * v.pos + skin_trans[bi]) * w;
+                n += (skin_rot[bi] * v.normal) * w;
+                wsum += w;
+            }
+        }
+        if wsum > 1e-5 && (wsum - 1.0).abs() > 1e-3 {
+            let inv = 1.0 / wsum;
+            p *= inv;
+            n *= inv;
+        }
+        let mut wp = orient * (p - center);
+        let mut wn = (orient * n).normalize_or_zero();
+        wp.x *= mirror_x;
+        wn.x *= mirror_x;
+        out_pos.push(wp);
+        out_norm.push(wn);
+    }
+    (out_pos, out_norm)
+}
+
 /// Состояние `PoseTag`: IK-цели, наклоны корпуса/головы, флаги ассистентов и ручные FK-углы.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoseState {
@@ -283,6 +501,9 @@ pub struct PoseState {
     pub right_hand_curl: f32,
     pub left_hand_spread: f32,
     pub right_hand_spread: f32,
+    /// Поза всех 5 пальцев для левой и правой кисти (`handModel.xnb` / `HandTag`).
+    pub left_hand: HandPoseState,
+    pub right_hand: HandPoseState,
     /// Угол стопы/лодыжки (`FootTag`: наклон носка в градусах).
     pub left_foot_pitch_deg: f32,
     pub right_foot_pitch_deg: f32,
@@ -314,6 +535,8 @@ impl PoseState {
             right_hand_curl: 0.2,
             left_hand_spread: 0.15,
             right_hand_spread: 0.15,
+            left_hand: HandPoseState::from_preset(HandPreset::Relaxed),
+            right_hand: HandPoseState::from_preset(HandPreset::Relaxed),
             left_foot_pitch_deg: 0.0,
             right_foot_pitch_deg: 0.0,
         };
@@ -490,6 +713,7 @@ impl PoseState {
         self.right_knee_pole = Vec3::new(-self.left_knee_pole.x, self.left_knee_pole.y, self.left_knee_pole.z);
         self.right_hand_curl = self.left_hand_curl;
         self.right_hand_spread = self.left_hand_spread;
+        self.right_hand = self.left_hand;
         self.right_foot_pitch_deg = self.left_foot_pitch_deg;
         self.pelvis_rot_deg.y = 0.0;
         self.pelvis_rot_deg.z = 0.0;
@@ -521,6 +745,7 @@ impl PoseState {
         self.left_knee_pole = Vec3::new(-self.right_knee_pole.x, self.right_knee_pole.y, self.right_knee_pole.z);
         self.left_hand_curl = self.right_hand_curl;
         self.left_hand_spread = self.right_hand_spread;
+        self.left_hand = self.right_hand;
         self.left_foot_pitch_deg = self.right_foot_pitch_deg;
         self.pelvis_rot_deg.y = 0.0;
         self.pelvis_rot_deg.z = 0.0;
@@ -576,6 +801,7 @@ impl PoseState {
 
         std::mem::swap(&mut self.left_hand_curl, &mut self.right_hand_curl);
         std::mem::swap(&mut self.left_hand_spread, &mut self.right_hand_spread);
+        std::mem::swap(&mut self.left_hand, &mut self.right_hand);
         std::mem::swap(&mut self.left_foot_pitch_deg, &mut self.right_foot_pitch_deg);
         for (l, r) in [
             (bone::L_CLAVICLE, bone::R_CLAVICLE),
@@ -728,6 +954,12 @@ pub struct DollModel {
     pub custom_color: Option<Vec3>,
     /// Нарисованные прямо на теле модели 3D-штрихи (`SketchTag`).
     pub sketch_strokes: Vec<SketchStroke>,
+    /// Заметка / описание модели (`Memo`).
+    pub memo: String,
+    /// Группа / папка в дереве сцены (`Folder`).
+    pub group: String,
+    /// Текущая точка на 2D-площадке синтеза моделей (`[0..1, 0..1]`).
+    pub synth_xy: [f32; 2],
 
     // --- Вычисляемый кэш геометрии (пересчитывается при `dirty == true`) ---
     pub dirty: bool,
@@ -762,6 +994,9 @@ impl DollModel {
             morph: MorphState::new(assets.morphs.len()),
             custom_color: None,
             sketch_strokes: Vec::new(),
+            memo: String::new(),
+            group: "Основная".to_string(),
+            synth_xy: [0.22, 0.18],
             dirty: true,
             world_bone_pos: [Vec3::ZERO; bone::COUNT],
             world_bone_rot: [Quat::IDENTITY; bone::COUNT],
@@ -774,6 +1009,59 @@ impl DollModel {
         doll.rebuild(assets);
         doll.snap_to_ground(assets);
         doll
+    }
+
+    /// Применяет 4-угольный 2D-синтез модели (`Model Synthesis`): плавно смешивает
+    /// пропорции (`ScaleState`) и морф-таргеты (`MorphState`) между четырьмя архетипами:
+    /// `(0,0)=Женский`, `(1,0)=Мужской`, `(0,1)=Аниме/Чиби`, `(1,1)=Атлет/Мускул.`.
+    pub fn apply_model_synthesis(&mut self, sx: f32, sy: f32, assets: &StudioAssets) {
+        if self.locked {
+            return;
+        }
+        let x = sx.clamp(0.0, 1.0);
+        let y = sy.clamp(0.0, 1.0);
+        self.synth_xy = [x, y];
+
+        // Билинейные веса 4 углов (TL=Female, TR=Male, BL=Anime/Chibi, BR=Muscular)
+        let w_tl = (1.0 - x) * (1.0 - y);
+        let w_tr = x * (1.0 - y);
+        let w_bl = (1.0 - x) * y;
+        let w_br = x * y;
+
+        let blend = |tl: f32, tr: f32, bl: f32, br: f32| -> f32 {
+            tl * w_tl + tr * w_tr + bl * w_bl + br * w_br
+        };
+
+        self.scale.height_cm = blend(160.0, 176.0, 138.0, 182.0);
+        self.scale.head_scale = blend(1.00, 0.96, 1.24, 0.94);
+        self.scale.shoulder_width = blend(0.92, 1.16, 0.88, 1.26);
+        self.scale.torso_length = blend(0.98, 1.05, 0.90, 1.08);
+        self.scale.arm_length = blend(0.99, 1.03, 0.92, 1.05);
+        self.scale.leg_length = blend(1.03, 1.04, 0.92, 1.06);
+        self.scale.body_thickness = blend(0.96, 1.04, 0.90, 1.18);
+
+        self.morph.reset();
+        for (idx, m) in assets.morphs.iter().enumerate() {
+            let val = match m.key.as_str() {
+                "female" => w_tl * 0.85,
+                "figure1" => w_tl * 0.40,
+                "male" => w_tr * 0.95 + w_br * 0.55,
+                "macho" => w_br * 0.95,
+                "hosomacho" => w_tr * 0.25 + w_br * 0.30,
+                "yojo" => w_bl * 0.45,
+                "F_realfemale1" => w_tl * 0.45,
+                "F_realmale1" => w_tr * 0.55,
+                "F_anime1" => w_bl * 0.85,
+                "F_ikemen" => w_br * 0.50,
+                _ => 0.0,
+            };
+            if let Some(slot) = self.morph.weights.get_mut(idx) {
+                *slot = val;
+            }
+        }
+        self.dirty = true;
+        self.rebuild(assets);
+        self.snap_to_ground(assets);
     }
 
     /// Ставит нижнюю точку фигуры точно на плоскость пола `Y = 0` (`Ctrl+G` / `MOVE_GROUND`).
@@ -1525,5 +1813,22 @@ mod swap_tests {
         assert_eq!((pose.left_hand_curl, pose.right_hand_curl), (0.9, 0.1));
         assert_eq!((pose.left_hand_spread, pose.right_hand_spread), (0.8, 0.2));
         assert_eq!((pose.left_foot_pitch_deg, pose.right_foot_pitch_deg), (33.0, -12.0));
+    }
+
+    #[test]
+    fn articulated_hand_skinning_and_synthesis_work() {
+        let assets = crate::assets::StudioAssets::load_embedded();
+        let (p_open, n_open) = super::skin_hand_mesh(&assets.hand, &super::HandPoseState::from_preset(super::HandPreset::Open), false);
+        let (p_fist, _) = super::skin_hand_mesh(&assets.hand, &super::HandPoseState::from_preset(super::HandPreset::Fist), false);
+        assert_eq!(p_open.len(), assets.hand.vertices.len());
+        assert_eq!(n_open.len(), assets.hand.vertices.len());
+        let max_delta = p_open.iter().zip(p_fist.iter()).map(|(a, b)| a.distance(*b)).fold(0.0_f32, f32::max);
+        assert!(max_delta > 1.5, "fist curl must visibly deform fingers (delta={max_delta})");
+
+        let mut model = super::DollModel::new(1, "SynthTest", &assets);
+        model.apply_model_synthesis(1.0, 1.0, &assets);
+        assert!(model.scale.height_cm > 175.0);
+        model.apply_model_synthesis(0.0, 1.0, &assets);
+        assert!(model.scale.height_cm < 145.0);
     }
 }

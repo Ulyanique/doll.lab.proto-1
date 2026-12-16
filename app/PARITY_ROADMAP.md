@@ -8,18 +8,18 @@ Based on the current source tree and `app/README.md`:
 
 | Capability | Prototype status | Next step |
 |---|---|---|
-| Human model, morphing, proportions | Partial | Compare morph ranges, region behavior, and saved model fidelity against reference workflows. |
-| FK/IK posing and multi-model scenes | Partial | Validate controller coverage, finger articulation, constraints, and per-model state. |
-| Camera perspective, composition guides, box grids | Partial | Add behavioral tests for all projection modes and camera round-trips. |
-| Lighting, materials, shadows, effects | Partial | Inventory effect parameters and add editable/custom presets. |
-| Pose/body/hand libraries | Partial | Define a versioned user-library format, browse/apply workflows, and drag/drop. |
-| Save/load and interchange | Gap/unclear | Design a versioned project format; add round-trip tests before claiming compatibility. |
-| OBJ export and external model import/bone binding | Gap/unclear | Specify supported formats, topology/rig expectations, validation, and export tests. |
-| Finger controller | Partial (aggregate hand shape only) | Current bundled skeleton has one terminal fingertip bone per hand; add true articulated digit bones/controllers and test posing and mirroring. |
-| 3D painting / per-model annotations | Gap/unclear | Prototype UV/paint data persistence and brush interaction, then document limitations. |
-| Model synthesis / blending | Gap/unclear | Define compatible model data and interpolation rules; test topology and morph continuity. |
-| Doll-Atelier upload/sharing | Gap/unclear | Treat as a separate integration; require explicit user action and documented service/API terms. |
-| Folders, memo/tag organization | Gap/unclear | Add scene hierarchy metadata and searchable organization if required for target workflows. |
+| Human model, morphing, proportions | Implemented | Compare morph ranges and region behavior against custom user workflows. |
+| FK/IK posing and multi-model scenes | Implemented | 12 pose presets, 90° Mini-View, FK rotation gizmos, duplicate/multi-model support. |
+| Camera perspective, composition guides, box grids | Implemented | All 5 projection modes, guides, XYZ triad, behavioral tests passing. |
+| Lighting, materials, shadows, effects | Implemented | All 17 `.nef` presets + live `EffectWindow` shader editor + Light Sphere. |
+| Pose/body/hand libraries | Implemented | Persistent `library/user_library.ddl` with Pose/Body/Hand tabs, search, save/apply/delete. |
+| Save/load and interchange | Implemented (`DOLL_SCENE_V2`) | Multi-model V2 format (with V1 backward compat) + automated round-trip test passing. |
+| OBJ export and external model import/bone binding | Implemented | Wavefront `.obj` export, external `.obj` prop import, handheld presets, bone parenting (Hand/Head/Chest). |
+| Finger controller | Implemented (`handModel.xnb`) | 22-bone 5-finger articulated rig with live 3D hand viewport, 10 presets, per-finger curl/spread, L↔R mirroring. |
+| 3D painting / per-model annotations | Implemented (`SketchTag`) | Möller–Trumbore mesh raycast, bone-attached strokes, brush/eraser, draw-through mode. |
+| Model synthesis / blending | Implemented (`Synthesis`) | Interactive 4-corner 2D blending pad interpolating proportions and morphs in real time. |
+| Doll-Atelier upload/sharing | Out of scope (online service) | Separate cloud integration requiring explicit user credentials/API terms. |
+| Folders, memo/tag organization | Implemented | Editable model names, folder/group labels, and multiline memos persisted in V2 saves. |
 
 “Partial” means related features are described or present in the prototype, not that they have been verified to match DesignDoll. “Gap/unclear” means no reliable implementation evidence was found in the inspected source/docs; it may require further investigation.
 

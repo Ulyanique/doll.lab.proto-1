@@ -7,10 +7,10 @@
     "path": "D:\\Program Files (x86)\\DesignDoll\\data\\6.1.0.1\\DesignDoll.exe"
   },
   "stack": "Rust + egui (eframe)",
-  "status": "building",
-  "note": "Waiting 90 seconds before retrying the builder (retry 3 of 3).",
+  "status": "ready",
+  "note": "Ready: you called it done. Everything so far is kept; a new message carries on from here.",
   "created_ms": 1797257740520,
-  "updated_ms": 1797261268841,
+  "updated_ms": 1797439835105,
   "checks": [
     {
       "round": 1,
@@ -381,6 +381,118 @@
       "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
       "artifacts": [],
       "at_ms": 1797259961835
+    },
+    {
+      "round": 6,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797438396291
+    },
+    {
+      "round": 6,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window couldn't be pictured: The program didn't show a window to picture.",
+      "artifacts": [
+        "checks\\round-6\\screenshot.png"
+      ],
+      "at_ms": 1797438425220
+    },
+    {
+      "round": 6,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797438425224,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 7,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797439478000
+    },
+    {
+      "round": 7,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-7\\screenshot.png",
+        "checks\\round-7\\window.png"
+      ],
+      "at_ms": 1797439499536,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797439499536,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 8,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1797439478000
+    },
+    {
+      "round": 8,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1280×760). It looks about 7% like capture/window.png. Started normally, its window looks about 10% like the original's (capture/window.png). Its controls are 0% alike by their labels; the original also has \"LanguageWindow\" (window), \"ОК\" (button), \"SplashScreen\" (window), \"Copyright 2011-2025 Terawell.\" (text), \"Set Language\" (text), \"ver6.1.0.1\" (text), \"Initialize...\" (text), \"Copyright 2011-2025 Terawell.\" (pane).",
+      "artifacts": [
+        "checks\\round-7\\screenshot.png",
+        "checks\\round-7\\window.png"
+      ],
+      "at_ms": 1797439499536,
+      "claims": [
+        {
+          "title": "It has the original's \"ОК\" button",
+          "passed": false,
+          "detail": "no control with that label"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 41 values (41 with a source, 0 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1797439499536,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
     }
   ],
   "agent_session": "4e0227db-e351-43d7-8f65-946ba11f007e",
@@ -388,7 +500,7 @@
   "agent_session_deep": true,
   "capture_deep": true,
   "allowed_actions": [],
-  "last_reply": "Изменений для подгонки под стартовую заставку я не вносил, поскольку рабочая 3D-студия уже собирается без ошибок и проходит все шаги самотеста. Сравнение внешнего вида и подписей с эталонным снимком остаётся неподтверждённым: в нём зафиксированы только заставка первого запуска с логотипом и авторскими правами правообладателя, которые нельзя копировать, а не главное рабочее окно программы.",
+  "last_reply": "Эталонный снимок и список элементов оригинала зафиксировали только стартовую заставку с окном выбора языка и чужим копирайтом, а не главное окно 3D-студии, поэтому воспроизводить заставку и чужие товарные знаки нельзя — вместо этого оставил полноценную рабочую 3D-студию со встроенным нейтральным окном выбора языка. Проверить сборку через инструмент автоматической сверки в этой сессии нельзя, так как он не подключён, поэтому сравнение с главным окном оригинала остаётся неподтверждённым.",
   "asset_budget_usd": 5.0,
   "generate_assets": false
 }

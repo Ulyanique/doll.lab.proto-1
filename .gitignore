@@ -1,0 +1,29 @@
+# зависимости
+node_modules/
+.pnp
+.pnp.js
+
+# сборка Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+/app/target
+
+# окружение (см. .env.example)
+.env
+.env.*
+!.env.example
+
+# логи и рантайм-данные
+*.log
+npm-debug.log*
+
+# база: drizzle-kit генерирует SQL на лету, приложение использует src/server/migrate.ts
+/drizzle/
+
+# системное и редакторы
+.DS_Store
+.idea/
+.vscode/
