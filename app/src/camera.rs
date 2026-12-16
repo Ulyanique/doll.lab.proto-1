@@ -356,3 +356,42 @@ impl CameraState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{CameraState, PerspectiveType};
+    use crate::math3d::{Vec3, ViewportRect};
+
+    #[test]
+    fn camera_projection_and_drag_plane_round_trip_all_modes() {
+        let viewport = ViewportRect::new(37.0, 19.0, 1280.0, 720.0);
+        for perspective in PerspectiveType::ALL {
+            let mut camera = CameraState::default_working();
+            camera.perspective = perspective;
+            camera.fov = 52.0;
+            let (right, up, _) = camera.basis();
+            let target = camera.eye + right * 12.0 + up * 5.0;
+            let (screen, _) = camera
+                .world_to_screen(target, viewport, false)
+                .expect("target in front of camera should project");
+            let restored = camera
+                .drag_on_view_plane(screen, viewport, camera.eye, false)
+                .expect("center view plane should intersect the screen ray");
+            assert!((restored - target).length() < 0.02, "projection round trip failed for {perspective:?}");
+        }
+    }
+
+    #[test]
+    fn fov_limits_produce_finite_projection_matrices() {
+        let mut camera = CameraState::default_working();
+        for fov in [5.0, 120.0] {
+            camera.fov = fov;
+            for perspective in PerspectiveType::ALL {
+                camera.perspective = perspective;
+                let projection = camera.projection_matrix(16.0 / 9.0, false);
+                let point = projection * Vec3::new(1.0, 2.0, -3.0).extend(1.0);
+                assert!(point.x.is_finite() && point.y.is_finite() && point.z.is_finite() && point.w.is_finite());
+            }
+        }
+    }
+}

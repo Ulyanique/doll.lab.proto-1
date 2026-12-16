@@ -424,6 +424,84 @@ impl GlStudioRenderer {
         gl.bind_vertex_array(None);
         gl.use_program(None);
     }
+
+    /// Отрисовывает чистый финальный кадр (без UI и маркеров) в offscreen OpenGL FBO и сохраняет PNG.
+    pub unsafe fn render_offscreen_png(
+        &self,
+        gl: &glow::Context,
+        pkt: &ViewportDrawPacket,
+        width: u32,
+        height: u32,
+        path: &std::path::Path,
+    ) -> Result<(), String> {
+        let fbo = gl.create_framebuffer().map_err(|e| format!("fbo: {e}"))?;
+        let color_tex = gl.create_texture().map_err(|e| format!("tex: {e}"))?;
+        let depth_rb = gl.create_renderbuffer().map_err(|e| format!("rb: {e}"))?;
+
+        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(fbo));
+        gl.bind_texture(glow::TEXTURE_2D, Some(color_tex));
+        gl.tex_image_2d(
+            glow::TEXTURE_2D,
+            0,
+            glow::RGBA8 as i32,
+            width as i32,
+            height as i32,
+            0,
+            glow::RGBA,
+            glow::UNSIGNED_BYTE,
+            glow::PixelUnpackData::Slice(None),
+        );
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::LINEAR as i32);
+        gl.framebuffer_texture_2d(
+            glow::FRAMEBUFFER,
+            glow::COLOR_ATTACHMENT0,
+            glow::TEXTURE_2D,
+            Some(color_tex),
+            0,
+        );
+
+        gl.bind_renderbuffer(glow::RENDERBUFFER, Some(depth_rb));
+        gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT24, width as i32, height as i32);
+        gl.framebuffer_renderbuffer(
+            glow::FRAMEBUFFER,
+            glow::DEPTH_ATTACHMENT,
+            glow::RENDERBUFFER,
+            Some(depth_rb),
+        );
+
+        let mut prev_vp = [0i32; 4];
+        gl.get_parameter_i32_slice(glow::VIEWPORT, &mut prev_vp);
+        let scissor_was = gl.is_enabled(glow::SCISSOR_TEST);
+        gl.disable(glow::SCISSOR_TEST);
+        gl.viewport(0, 0, width as i32, height as i32);
+
+        self.paint(gl, pkt);
+
+        let mut buf = vec![0u8; (width as usize) * (height as usize) * 4];
+        gl.finish();
+        gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
+        gl.read_pixels(
+            0,
+            0,
+            width as i32,
+            height as i32,
+            glow::RGBA,
+            glow::UNSIGNED_BYTE,
+            glow::PixelPackData::Slice(Some(&mut buf)),
+        );
+
+        gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+        gl.viewport(prev_vp[0], prev_vp[1], prev_vp[2], prev_vp[3]);
+        if scissor_was {
+            gl.enable(glow::SCISSOR_TEST);
+        }
+        gl.delete_renderbuffer(depth_rb);
+        gl.delete_texture(color_tex);
+        gl.delete_framebuffer(fbo);
+
+        crate::platform::save_rgba_gl_png(path, width, height, &buf)
+    }
 }
 
 /// Строит полный пакет 3D-геометрии кадра (`ViewportDrawPacket`) для заданного вьюпорта и камеры.
@@ -453,13 +531,38 @@ pub fn build_draw_packet(
         }
     }
 
-    // 3. Вспомогательные 3D-коробки (BoxTag)
+    // 3. Вспомогательные 3D-коробки (BoxTag) и импортированные/ручные 3D-пропы
+    let sel_model_ref = scene.selected_model();
     if scene.draw_boxes {
         for (bi, bx) in scene.boxes.iter().enumerate() {
             if bx.visibility != VisibilityMode::Hidden {
                 let is_sel = scene.selected == SelectedObject::Box(bi);
-                append_box_mesh_and_edges(&mut meshes, &mut lines, bx, is_sel);
+                append_box_mesh_and_edges(&mut meshes, &mut lines, bx, is_sel, sel_model_ref);
             }
+        }
+        for prop in &scene.props {
+            if !prop.visible || prop.positions.is_empty() {
+                continue;
+            }
+            let wm = prop.world_matrix(sel_model_ref);
+            let mut verts = Vec::with_capacity(prop.positions.len());
+            for (p, n) in prop.positions.iter().zip(prop.normals.iter()) {
+                let wp = wm.transform_point3(*p);
+                let wn = wm.transform_vector3(*n).normalize_or_zero();
+                verts.push(MeshVertex {
+                    pos: wp.to_array(),
+                    normal: wn.to_array(),
+                });
+            }
+            meshes.push(DrawMeshItem {
+                vertices: verts,
+                indices: prop.indices.clone(),
+                override_base_color: Some(prop.color),
+                dim: 1.0,
+                alpha: 1.0,
+                is_wire_only: scene.render_mode == RenderMode::Wireframe,
+                draw_wire_overlay: false,
+            });
         }
     }
 
@@ -511,6 +614,30 @@ pub fn build_draw_packet(
         if is_main_view && scene.draw_spine_helper && is_selected {
             append_spine_helper(&mut lines, model);
         }
+
+        // Штрихи SketchTag, привязанные к костям модели (видны и в 3D Виде, и в Виде с камеры!)
+        for stroke in &model.sketch_strokes {
+            let col = [stroke.color.x, stroke.color.y, stroke.color.z, 1.0];
+            for seg in stroke.points.windows(2) {
+                let a = model.sketch_point_to_world(seg[0]);
+                let b = model.sketch_point_to_world(seg[1]);
+                push_line(&mut lines, a, b, col);
+            }
+        }
+
+        // 3D-гизмо (PositionTag — оси XYZ; PoseTag FK — RGB-кольца вращения на выбранной кости)
+        if is_main_view && is_selected && scene.draw_controllers {
+            match scene.active_tag {
+                crate::scene::ActiveTag::Position => {
+                    append_position_gizmo(&mut lines, model.position.position + Vec3::new(0.0, 2.0, 0.0), 18.0);
+                }
+                crate::scene::ActiveTag::Pose if scene.pose_edit_mode == crate::scene::PoseEditMode::FkBones => {
+                    let bi = scene.selected_fk_bone.min(bone::COUNT - 1);
+                    append_fk_rotation_gizmo(&mut lines, model.world_bone_pos[bi], model.world_bone_rot[bi], 8.5);
+                }
+                _ => {}
+            }
+        }
     }
 
     ViewportDrawPacket {
@@ -523,6 +650,88 @@ pub fn build_draw_packet(
         meshes,
         shadow_tris,
         lines,
+    }
+}
+
+/// Строит 3D-пакет для живого интерактивного предпросмотра 22-костной кисти `handModel.xnb` в `HandTag`.
+pub fn build_hand_preview_packet(scene: &SceneState, assets: &StudioAssets, aspect: f32) -> ViewportDrawPacket {
+    let hand_pose = scene
+        .selected_model()
+        .map(|m| if scene.hand_preview_left { m.pose.left_hand } else { m.pose.right_hand })
+        .unwrap_or_default();
+    let (positions, normals) = crate::rig::skin_hand_mesh(&assets.hand, &hand_pose, scene.hand_preview_left);
+    let mut verts = Vec::with_capacity(positions.len());
+    for (p, n) in positions.iter().zip(normals.iter()) {
+        verts.push(MeshVertex {
+            pos: p.to_array(),
+            normal: n.to_array(),
+        });
+    }
+    let mut cam = CameraState::default_design_doll("HandPreview");
+    cam.eye = Vec3::ZERO;
+    cam.len = 22.0;
+    cam.fov = 30.0;
+    cam.angle_w = scene.hand_preview_yaw;
+    cam.angle_h = scene.hand_preview_pitch.clamp(-80.0, 80.0);
+    cam.perspective = crate::camera::PerspectiveType::Normal;
+
+    let vp = cam.projection_matrix(aspect, false) * cam.view_matrix();
+    ViewportDrawPacket {
+        vp,
+        cam_pos: cam.position(),
+        light_dir: scene.light_dir,
+        white_bg: scene.white_background,
+        silhouette: false,
+        material: scene.active_material().clone(),
+        meshes: vec![DrawMeshItem {
+            vertices: verts,
+            indices: assets.hand.indices.clone(),
+            override_base_color: None,
+            dim: 1.0,
+            alpha: 1.0,
+            is_wire_only: false,
+            draw_wire_overlay: false,
+        }],
+        shadow_tris: Vec::new(),
+        lines: Vec::new(),
+    }
+}
+
+/// Рисует RGB-манипулятор осей перемещения `PositionTag` (X=красный, Y=зелёный, Z=синий).
+fn append_position_gizmo(lines: &mut Vec<ColorVertex>, origin: Vec3, len: f32) {
+    let axes = [
+        (Vec3::X, [0.95, 0.28, 0.28, 0.95]),
+        (Vec3::Y, [0.30, 0.90, 0.40, 0.95]),
+        (Vec3::Z, [0.32, 0.62, 1.00, 0.95]),
+    ];
+    for (axis, col) in axes {
+        let tip = origin + axis * len;
+        push_line(lines, origin, tip, col);
+        let side = if axis.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
+        let perp = axis.cross(side).normalize();
+        push_line(lines, tip, tip - axis * 2.6 + perp * 1.1, col);
+        push_line(lines, tip, tip - axis * 2.6 - perp * 1.1, col);
+    }
+}
+
+/// Рисует 3 ортогональных кольца вращения FK-манипулятора вокруг выбранного сустава (`FKmanipulator`).
+fn append_fk_rotation_gizmo(lines: &mut Vec<ColorVertex>, center: Vec3, rot: Quat, radius: f32) {
+    let segs = 28;
+    let rings = [
+        (Vec3::Y, Vec3::Z, [0.95, 0.30, 0.30, 0.85]), // X-axis ring
+        (Vec3::X, Vec3::Z, [0.30, 0.90, 0.42, 0.85]), // Y-axis ring
+        (Vec3::X, Vec3::Y, [0.34, 0.62, 1.00, 0.85]), // Z-axis ring
+    ];
+    for (u_l, v_l, col) in rings {
+        let u = rot * u_l;
+        let v = rot * v_l;
+        for i in 0..segs {
+            let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
+            let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
+            let p0 = center + (u * a0.cos() + v * a0.sin()) * radius;
+            let p1 = center + (u * a1.cos() + v * a1.sin()) * radius;
+            push_line(lines, p0, p1, col);
+        }
     }
 }
 
@@ -630,12 +839,19 @@ fn append_box_mesh_and_edges(
     lines: &mut Vec<ColorVertex>,
     bx: &BoxObject,
     is_selected: bool,
+    model: Option<&DollModel>,
 ) {
     let hx = bx.size.x * 0.5;
     let hy = bx.size.y;
     let hz = bx.size.z * 0.5;
-    let rot = Quat::from_rotation_y(bx.yaw_deg.to_radians());
-    let xf = |p: Vec3| bx.position + rot * p;
+    let local_rot = Quat::from_rotation_y(bx.yaw_deg.to_radians());
+    let (base_pos, base_rot) = bx
+        .attachment
+        .world_basis(model)
+        .unwrap_or((Vec3::ZERO, Quat::IDENTITY));
+    let rot = (base_rot * local_rot).normalize();
+    let origin = base_pos + base_rot * bx.position;
+    let xf = |p: Vec3| origin + rot * p;
 
     let c = [
         xf(Vec3::new(-hx, 0.0, -hz)),

@@ -2,32 +2,41 @@
 //!
 //! # Раскладка окна (соответствие `Data\layout\setting.lst` и `Interface.IniSettings`)
 //! - **Верхняя панель**: Undo/Redo, режимы рендеринга (Шейдер / Шейд+Сетка / Каркас / Манекен / Скелет),
-//!   переключатели (Силуэт, Зеркало, Пол, Тень, Белый фон, Вид с камеры) и индикатор роста (`см` и `головы`).
+//!   переключатели (Силуэт, Зеркало, Пол, Тень, Белый фон, Вид с камеры), сохранение/загрузка сцены,
+//!   экспорт PNG/OBJ, выбор языка и индикатор роста (`см` и `головы`).
 //! - **Левая панель (`~220 px`)**: Дерево объектов (`Модели` и `Коробки` с видимостью `В/П/Х` и блокировкой),
-//!   выбор активного тега, быстрые ракурсы 3D-камеры и слоты быстрого сохранения поз `P1..P6`.
+//!   выбор активного тега (1–8), быстрые ракурсы 3D-камеры и слоты быстрого сохранения поз `P1..P6`.
 //! - **Правая панель (`~320 px`)**:
 //!   - Сверху: живой 3D-вьюпорт **Вид с камеры** с направляющими и настройками (`FOV`, `Крен`, перспектива, `< > + 3D>К К>3D`).
-//!   - Снизу: прокручиваемый **Инспектор свойств выбранного тега** (`Pose`, `Position`, `Scale`, `Morphing`, `Hand/Foot`, `Box`).
+//!   - Снизу: прокручиваемый **Инспектор свойств выбранного тега** (`Pose`, `Position`, `Scale`, `Morphing`, `Hand/Foot`, `Box`, `Sketch`, `Effect`).
 //! - **Нижняя панель**: 12 оригинальных пресетов материалов `.nef` с превью-сферами и статусная строка.
-//! - **Центральный 3D-вьюпорт**: аппаратный OpenGL-рендер + 2D-маркеры IK-контроллеров, линия горизонта
-//!   и интерактивная **Сфера света** в нижнем левом углу.
+//! - **Центральный 3D-вьюпорт**: аппаратный OpenGL-рендер + 2D-маркеры IK-контроллеров, линия горизонта,
+//!   боковой 90° **Mini-View** при перетаскивании маркеров и интерактивная **Сфера света** в нижнем левом углу.
 
 use crate::assets::StudioAssets;
 use crate::camera::{CameraState, GuidesMode, PerspectiveType};
 use crate::math3d::{Vec2, Vec3, ViewportRect};
-use crate::renderer::{build_draw_packet, GlStudioRenderer};
-use crate::rig::{bone, MorphRegionFilter, PoseHandleId, PosePreset, VisibilityMode};
-use crate::scene::{ActiveTag, PoseEditMode, RenderMode, SceneState, SelectedObject};
+use crate::renderer::{build_draw_packet, build_hand_preview_packet, GlStudioRenderer};
+use crate::rig::{
+    bone, DollModel, HandPoseState, HandPreset, MorphRegionFilter, PoseHandleId, PosePreset,
+    SketchStroke, VisibilityMode, FINGER_NAMES_EN, FINGER_NAMES_RU,
+};
+use crate::scene::{
+    ActiveTag, BoxObject, BoxPropPreset, HandheldPropPreset, LibraryKind, PoseEditMode,
+    PropAttachment, RenderMode, SceneState, SelectedObject,
+};
 use crate::selftest::HudMetrics;
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2 as EguiVec2};
 use std::sync::{Arc, Mutex};
 
-/// Состояние интерактивного перетаскивания в 3D-вьюпортах и на сфере света.
+/// Состояние интерактивного перетаскивания в 3D-вьюпортах, рисования `SketchTag` и сферы света.
 #[derive(Default)]
 pub struct ViewportInteraction {
     pub dragging_handle: Option<PoseHandleId>,
     pub hovered_handle: Option<PoseHandleId>,
     pub dragging_light: bool,
+    pub drawing_sketch: bool,
+    pub drawing_sketch_dual: bool,
     pub wasd_hold_time: f32,
     pub morph_tab: usize,
 }
@@ -44,18 +53,181 @@ pub fn draw_studio_frame(
 ) -> HudMetrics {
     let mut metrics = HudMetrics::default();
 
+    // 0. ВЕРХНЕЕ КЛАССИЧЕСКОЕ МЕНЮ ПРИЛОЖЕНИЯ (как в DesignDoll 6.1)
+    egui::TopBottomPanel::top("menu_bar")
+        .exact_height(22.0)
+        .show(ctx, |ui| {
+            egui::menu::bar(ui, |ui| {
+                ui.menu_button(if scene.lang_en { "File" } else { "Файл" }, |ui| {
+                    if ui.button("Новая сцена").clicked() {
+                        scene.reset_scene(assets);
+                        ui.close_menu();
+                    }
+                    if ui.button("Сохранить сцену (Ctrl+S)").clicked() {
+                        if let Err(e) = scene.save_scene_to_file(std::path::Path::new("saves/scene_slot1.dds")) {
+                            scene.set_status(format!("Ошибка: {e}"));
+                        }
+                        ui.close_menu();
+                    }
+                    if ui.button("Загрузить сцену").clicked() {
+                        if let Err(e) = scene.load_scene_from_file(std::path::Path::new("saves/scene_slot1.dds"), assets) {
+                            scene.set_status(format!("Ошибка: {e}"));
+                        }
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button("Экспорт PNG (1280×960)").clicked() {
+                        scene.pending_export_png = Some(std::path::PathBuf::from("exports/render.png"));
+                        ui.close_menu();
+                    }
+                    if ui.button("Экспорт модели в OBJ").clicked() {
+                        if let Err(e) = scene.export_selected_obj(assets, std::path::Path::new("exports/model.obj")) {
+                            scene.set_status(format!("Ошибка OBJ: {e}"));
+                        }
+                        ui.close_menu();
+                    }
+                    if ui.button("Импорт OBJ пропа...").clicked() {
+                        scene.active_tag = ActiveTag::BoxTool;
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "Edit" } else { "Правка" }, |ui| {
+                    if ui.button("Отменить (Ctrl+Z)").clicked() {
+                        scene.undo(assets);
+                        ui.close_menu();
+                    }
+                    if ui.button("Повторить (Ctrl+Y)").clicked() {
+                        scene.redo(assets);
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button("Дублировать модель (Ctrl+D)").clicked() {
+                        scene.duplicate_selected_model(assets);
+                        ui.close_menu();
+                    }
+                    if ui.button("Удалить выбранное").clicked() {
+                        scene.delete_selected();
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "View" } else { "Вид" }, |ui| {
+                    for &rm in &RenderMode::ALL {
+                        if ui.selectable_label(scene.render_mode == rm, rm.label_ru()).clicked() {
+                            scene.render_mode = rm;
+                            ui.close_menu();
+                        }
+                    }
+                    ui.separator();
+                    ui.checkbox(&mut scene.silhouette_mode, "Силуэт (Alt+S)");
+                    ui.checkbox(&mut scene.mirror_view, "Зеркальный вид");
+                    ui.checkbox(&mut scene.draw_ground, "Сетка пола");
+                    ui.checkbox(&mut scene.draw_shadow, "Тени на полу");
+                    ui.checkbox(&mut scene.draw_cog, "Центр тяжести");
+                    ui.checkbox(&mut scene.draw_eye_level, "Линия горизонта");
+                    ui.checkbox(&mut scene.white_background, "Белый фон");
+                    ui.checkbox(&mut scene.show_mini_view, "Mini-вид (+90°)");
+                    ui.separator();
+                    if ui.button("Язык / Language...").clicked() {
+                        scene.show_language_dialog = true;
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "Model" } else { "Модель" }, |ui| {
+                    if ui.button("+ Добавить модель").clicked() {
+                        scene.add_model(assets);
+                        ui.close_menu();
+                    }
+                    if ui.button("Поставить на пол (Ctrl+G)").clicked() {
+                        if let Some(m) = scene.selected_model_mut() {
+                            m.snap_to_ground(assets);
+                        }
+                        ui.close_menu();
+                    }
+                    if ui.button("Лицо к камере").clicked() {
+                        let cp = scene.working_camera.position();
+                        if let Some(m) = scene.selected_model_mut() {
+                            m.look_at_camera(cp);
+                        }
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button("+ Меч в правую руку").clicked() {
+                        scene.add_handheld_prop(HandheldPropPreset::Sword);
+                        ui.close_menu();
+                    }
+                    if ui.button("+ Кружка в правую руку").clicked() {
+                        scene.add_handheld_prop(HandheldPropPreset::Mug);
+                        ui.close_menu();
+                    }
+                    if ui.button("+ Смартфон в правую руку").clicked() {
+                        scene.add_handheld_prop(HandheldPropPreset::Phone);
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "Camera" } else { "Камера" }, |ui| {
+                    for &(lbl, aw, ah) in &[
+                        ("Фронт", 0.0, 4.0),
+                        ("Спина", 180.0, 4.0),
+                        ("Слева", -90.0, 4.0),
+                        ("Справа", 90.0, 4.0),
+                        ("Сверху", 0.0, 82.0),
+                        ("Снизу", 0.0, -78.0),
+                    ] {
+                        if ui.button(lbl).clicked() {
+                            scene.working_camera.set_preset_view(aw, ah);
+                            ui.close_menu();
+                        }
+                    }
+                    ui.separator();
+                    if ui.button("+ Новая камера из 3D вида").clicked() {
+                        scene.add_camera_from_3d();
+                        ui.close_menu();
+                    }
+                    if ui.button("Сбросить 3D камеру").clicked() {
+                        scene.working_camera = CameraState::default_working();
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "Library" } else { "Библиотека" }, |ui| {
+                    if ui.button("Открыть библиотеку (0)").clicked() {
+                        scene.active_tag = ActiveTag::Library;
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    if ui.button("Сохранить текущую позу").clicked() {
+                        scene.save_current_to_library(LibraryKind::Pose, "");
+                        ui.close_menu();
+                    }
+                    if ui.button("Сохранить текущее тело").clicked() {
+                        scene.save_current_to_library(LibraryKind::Body, "");
+                        ui.close_menu();
+                    }
+                    if ui.button("Сохранить текущую кисть").clicked() {
+                        scene.save_current_to_library(LibraryKind::Hand, "");
+                        ui.close_menu();
+                    }
+                });
+                ui.menu_button(if scene.lang_en { "Window" } else { "Окна" }, |ui| {
+                    ui.checkbox(&mut scene.show_camera_view, "Вид с камеры");
+                    ui.checkbox(&mut scene.show_effect_bar, "Панель материалов (.nef)");
+                    ui.checkbox(&mut scene.show_light_sphere, "Сфера света");
+                    ui.checkbox(&mut scene.show_axis_triad, "Оси ориентации XYZ");
+                });
+            });
+        });
+
     // 1. ВЕРХНЯЯ ПАНЕЛЬ ИНСТРУМЕНТОВ
     egui::TopBottomPanel::top("top_toolbar")
-        .exact_height(34.0)
+        .exact_height(30.0)
         .show(ctx, |ui| {
             ui.horizontal_centered(|ui| {
-                ui.label(RichText::new("DOLL STUDIO").strong().color(Color32::from_rgb(130, 155, 255)));
+                ui.label(RichText::new("DOLL STUDIO").strong().color(Color32::from_rgb(232, 158, 56)));
                 ui.separator();
 
                 if ui.button("< Назад").on_hover_text("Отменить (Ctrl+Z)").clicked() {
                     scene.undo(assets);
                 }
-                if ui.button("Вперёд >").on_hover_text("Повторить (Ctrl+Y)").clicked() {
+                if ui.button("Вперёд >").on_hover_text("Повторить (Ctrl+Y / Ctrl+Shift+Z)").clicked() {
                     scene.redo(assets);
                 }
                 ui.separator();
@@ -76,7 +248,43 @@ pub fn draw_studio_frame(
                 ui.toggle_value(&mut scene.draw_shadow, "Тень");
                 ui.toggle_value(&mut scene.white_background, if scene.lang_en { "White BG" } else { "Бел.фон" });
                 ui.toggle_value(&mut scene.show_camera_view, if scene.lang_en { "Cam View" } else { "Кам.вид" });
-                if ui.button(if scene.lang_en { "Language" } else { "Язык" }).clicked() {
+                ui.separator();
+                if ui
+                    .button(if scene.lang_en { "Save" } else { "Сохр." })
+                    .on_hover_text("Сохранить сцену (Ctrl+S -> saves/scene_slot1.dds)")
+                    .clicked()
+                {
+                    if let Err(e) = scene.save_scene_to_file(std::path::Path::new("saves/scene_slot1.dds")) {
+                        scene.set_status(format!("Ошибка сохранения: {e}"));
+                    }
+                }
+                if ui
+                    .button(if scene.lang_en { "Load" } else { "Загр." })
+                    .on_hover_text("Загрузить сцену из saves/scene_slot1.dds")
+                    .clicked()
+                {
+                    if let Err(e) = scene.load_scene_from_file(std::path::Path::new("saves/scene_slot1.dds"), assets) {
+                        scene.set_status(format!("Ошибка загрузки: {e}"));
+                    }
+                }
+                if ui
+                    .button("PNG")
+                    .on_hover_text("Экспорт чистого рендера без интерфейса в exports/render.png")
+                    .clicked()
+                {
+                    scene.pending_export_png = Some(std::path::PathBuf::from("exports/render.png"));
+                    scene.set_status("Рендер PNG -> exports/render.png ...");
+                }
+                if ui
+                    .button("OBJ")
+                    .on_hover_text("Экспорт текущей позы модели в Wavefront OBJ (exports/model.obj)")
+                    .clicked()
+                {
+                    if let Err(e) = scene.export_selected_obj(assets, std::path::Path::new("exports/model.obj")) {
+                        scene.set_status(format!("Ошибка OBJ: {e}"));
+                    }
+                }
+                if ui.button(if scene.lang_en { "Lang" } else { "Язык" }).clicked() {
                     scene.show_language_dialog = !scene.show_language_dialog;
                 }
 
@@ -105,13 +313,16 @@ pub fn draw_studio_frame(
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.label(RichText::new("Объекты сцены").strong().color(Color32::from_rgb(180, 190, 210)));
                 ui.horizontal(|ui| {
-                    if ui.button("+Модель").clicked() {
+                    if ui.small_button("+Мод").on_hover_text("Добавить новую модель").clicked() {
                         scene.add_model(assets);
                     }
-                    if ui.button("+Коробка").clicked() {
+                    if ui.small_button("Коп.").on_hover_text("Дублировать модель (Ctrl+D)").clicked() {
+                        scene.duplicate_selected_model(assets);
+                    }
+                    if ui.small_button("+Проп").on_hover_text("Добавить 3D-коробку").clicked() {
                         scene.add_box();
                     }
-                    if ui.button("Удал.").clicked() {
+                    if ui.small_button("Удал.").clicked() {
                         scene.delete_selected();
                     }
                 });
@@ -128,6 +339,7 @@ pub fn draw_studio_frame(
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let l_lbl = if scene.models[i].locked { "З" } else { "О" };
                             if ui.small_button(l_lbl).on_hover_text("Блокировка (З=Закрыт / О=Открыт)").clicked() {
+                                scene.push_undo();
                                 scene.models[i].locked = !scene.models[i].locked;
                             }
                             let v_lbl = match scene.models[i].visibility {
@@ -136,6 +348,7 @@ pub fn draw_studio_frame(
                                 VisibilityMode::Hidden => "Х",
                             };
                             if ui.small_button(v_lbl).on_hover_text("Видимость: Вид / Полупрозр. / Скрыт").clicked() {
+                                scene.push_undo();
                                 scene.models[i].visibility = match scene.models[i].visibility {
                                     VisibilityMode::Visible => VisibilityMode::Alpha,
                                     VisibilityMode::Alpha => VisibilityMode::Hidden,
@@ -162,6 +375,7 @@ pub fn draw_studio_frame(
                                 VisibilityMode::Hidden => "Х",
                             };
                             if ui.small_button(v_lbl).clicked() {
+                                scene.push_undo();
                                 scene.boxes[i].visibility = match scene.boxes[i].visibility {
                                     VisibilityMode::Visible => VisibilityMode::Alpha,
                                     VisibilityMode::Alpha => VisibilityMode::Hidden,
@@ -172,12 +386,51 @@ pub fn draw_studio_frame(
                     });
                 }
 
+                // Список импортированных / ручных 3D-пропов
+                for i in 0..scene.props.len() {
+                    let pname = scene.props[i].name.clone();
+                    let att = scene.props[i].attachment.label_ru();
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(format!("[P] {pname} ({att})")).small().color(Color32::from_rgb(178, 210, 235)));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button("×").on_hover_text("Удалить проп").clicked() {
+                                scene.props.remove(i);
+                                return;
+                            }
+                            let v = scene.props[i].visible;
+                            if ui.small_button(if v { "В" } else { "Х" }).clicked() {
+                                scene.props[i].visible = !v;
+                            }
+                        });
+                    });
+                }
+
+                // Краткая заметка / группа выбранной модели (`Memo`)
+                if let Some(m) = scene.selected_model_mut() {
+                    ui.collapsing("Заметка / Группа", |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label("Имя:");
+                            ui.text_edit_singleline(&mut m.name);
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label("Папка:");
+                            ui.text_edit_singleline(&mut m.group);
+                        });
+                        ui.text_edit_multiline(&mut m.memo);
+                    });
+                }
+
                 ui.separator();
-                ui.label(RichText::new("Теги модели (1–6)").strong().color(Color32::from_rgb(180, 190, 210)));
+                ui.label(
+                    RichText::new(if scene.lang_en { "Model Tags (1-0)" } else { "Теги модели (1–0)" })
+                        .strong()
+                        .color(Color32::from_rgb(180, 190, 210)),
+                );
                 egui::Grid::new("tag_grid").num_columns(2).spacing([4.0, 4.0]).show(ui, |ui| {
                     for (idx, &tag) in ActiveTag::ALL.iter().enumerate() {
                         let sel = scene.active_tag == tag;
-                        if ui.add_sized([94.0, 24.0], egui::SelectableLabel::new(sel, tag.label_ru())).clicked() {
+                        let lbl = if scene.lang_en { tag.label_en() } else { tag.label_ru() };
+                        if ui.add_sized([94.0, 22.0], egui::SelectableLabel::new(sel, lbl)).clicked() {
                             scene.active_tag = tag;
                         }
                         if idx % 2 == 1 {
@@ -229,14 +482,16 @@ pub fn draw_studio_frame(
                                     scene.pose_slots[s] = Some(m.pose.clone());
                                     scene.set_status(format!("Поза сохранена в слот P{}", s + 1));
                                 }
-                            } else if let Some(saved) = scene.pose_slots[s].clone() {
-                                scene.push_undo();
-                                if let Some(m) = scene.selected_model_mut() {
-                                    m.pose = saved;
-                                    m.dirty = true;
-                                    m.rebuild(assets);
+                            } else if !scene.selected_model().map_or(false, |model| model.locked) {
+                                if let Some(saved) = scene.pose_slots[s].clone() {
+                                    scene.push_undo();
+                                    if let Some(m) = scene.selected_model_mut() {
+                                        m.pose = saved;
+                                        m.dirty = true;
+                                        m.rebuild(assets);
+                                    }
+                                    scene.set_status(format!("Загружена поза из слота P{}", s + 1));
                                 }
-                                scene.set_status(format!("Загружена поза из слота P{}", s + 1));
                             }
                         }
                         if s % 3 == 2 {
@@ -356,14 +611,6 @@ pub fn draw_studio_frame(
                 });
 
                 ui.horizontal(|ui| {
-                    let cur_p = scene.active_camera().perspective;
-                    for &pt in &PerspectiveType::ALL {
-                        if ui.selectable_label(cur_p == pt, pt.label_ru()).clicked() {
-                            scene.active_camera_mut().perspective = pt;
-                        }
-                    }
-                });
-                ui.horizontal(|ui| {
                     let cur_g = scene.active_camera().guides;
                     for &gm in &GuidesMode::ALL {
                         if ui.selectable_label(cur_g == gm, gm.label_ru()).clicked() {
@@ -371,15 +618,26 @@ pub fn draw_studio_frame(
                         }
                     }
                 });
-                ui.horizontal(|ui| {
-                    let cam = scene.active_camera_mut();
-                    ui.label("FOV:");
-                    ui.add(egui::Slider::new(&mut cam.fov, 5.0..=110.0).suffix("°").max_decimals(0));
-                });
-                ui.horizontal(|ui| {
-                    let cam = scene.active_camera_mut();
-                    ui.label("Крен:");
-                    ui.add(egui::Slider::new(&mut cam.roll, -180.0..=180.0).suffix("°").max_decimals(0));
+                let camera_controls_enabled = !scene.active_camera().locked;
+                ui.add_enabled_ui(camera_controls_enabled, |ui| {
+                    ui.horizontal(|ui| {
+                        let cur_p = scene.active_camera().perspective;
+                        for &pt in &PerspectiveType::ALL {
+                            if ui.selectable_label(cur_p == pt, pt.label_ru()).clicked() {
+                                scene.active_camera_mut().perspective = pt;
+                            }
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        let cam = scene.active_camera_mut();
+                        ui.label("FOV:");
+                        ui.add(egui::Slider::new(&mut cam.fov, 5.0..=120.0).suffix("°").max_decimals(0));
+                    });
+                    ui.horizontal(|ui| {
+                        let cam = scene.active_camera_mut();
+                        ui.label("Крен:");
+                        ui.add(egui::Slider::new(&mut cam.roll, -180.0..=180.0).suffix("°").max_decimals(0));
+                    });
                 });
                 ui.separator();
             }
@@ -391,64 +649,87 @@ pub fn draw_studio_frame(
                     .color(Color32::from_rgb(130, 155, 255)),
             );
             ui.add_space(2.0);
-            egui::ScrollArea::vertical().id_salt("inspector_scroll").show(ui, |ui| {
-                match scene.active_tag {
-                    ActiveTag::Pose => draw_pose_inspector(ui, scene, assets),
-                    ActiveTag::Position => draw_position_inspector(ui, scene, assets),
-                    ActiveTag::Scale => draw_scale_inspector(ui, scene, assets),
-                    ActiveTag::Morphing => draw_morph_inspector(ui, scene, assets, &mut inter.morph_tab),
-                    ActiveTag::HandFoot => draw_hand_foot_inspector(ui, scene, assets),
-                    ActiveTag::BoxTool => draw_box_inspector(ui, scene),
-                }
+            let selected_locked = match scene.selected {
+                SelectedObject::Model(i) => scene.models.get(i).is_some_and(|m| m.locked),
+                SelectedObject::Box(i) => scene.boxes.get(i).is_some_and(|b| b.locked),
+            };
+            if selected_locked {
+                ui.label(RichText::new("Объект заблокирован").small().weak());
+            }
+            let inspector_enabled = !selected_locked
+                || matches!(scene.active_tag, ActiveTag::Effect | ActiveTag::Library | ActiveTag::BoxTool);
+            ui.add_enabled_ui(inspector_enabled, |ui| {
+                egui::ScrollArea::vertical().id_salt("inspector_scroll").show(ui, |ui| {
+                    match scene.active_tag {
+                        ActiveTag::Pose => draw_pose_inspector(ui, scene, assets),
+                        ActiveTag::Position => draw_position_inspector(ui, scene, assets),
+                        ActiveTag::Scale => draw_scale_inspector(ui, scene, assets),
+                        ActiveTag::Morphing => draw_morph_inspector(ui, scene, assets, &mut inter.morph_tab),
+                        ActiveTag::HandFoot => draw_hand_foot_inspector(ui, scene, assets, gl_renderer),
+                        ActiveTag::Synthesis => draw_synthesis_inspector(ui, scene, assets),
+                        ActiveTag::BoxTool => draw_box_inspector(ui, scene),
+                        ActiveTag::Sketch => draw_sketch_inspector(ui, scene),
+                        ActiveTag::Effect => draw_effect_inspector(ui, scene),
+                        ActiveTag::Library => draw_library_inspector(ui, scene, assets),
+                    }
+                });
             });
         });
     metrics.right_panel_w = right_resp.response.rect.width();
 
-    // 4. НИЖНЯЯ ПАНЕЛЬ МАТЕРИАЛОВ И ЭФФЕКТОВ (.nef)
+    // 4. НИЖНЯЯ ПАНЕЛЬ МАТЕРИАЛОВ И ЭФФЕКТОВ (все 17 оригинальных .nef + строка состояния)
+    let bot_h = if scene.show_effect_bar { 66.0 } else { 22.0 };
     let bot_resp = egui::TopBottomPanel::bottom("effect_bar")
-        .exact_height(66.0)
+        .exact_height(bot_h)
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                for i in 0..scene.materials.len() {
-                    let active = scene.active_material_idx == i;
-                    let m = &scene.materials[i];
-                    let (rect, resp) = ui.allocate_exact_size(EguiVec2::new(56.0, 42.0), Sense::click());
-                    let bg = if active {
-                        Color32::from_rgb(56, 64, 118)
-                    } else if resp.hovered() {
-                        Color32::from_rgb(54, 58, 66)
-                    } else {
-                        Color32::from_rgb(40, 42, 48)
-                    };
-                    let p = ui.painter();
-                    p.rect_filled(rect, 3.0, bg);
-                    p.rect_stroke(
-                        rect,
-                        3.0,
-                        Stroke::new(
-                            if active { 1.8 } else { 1.0 },
-                            if active { Color32::from_rgb(110, 130, 255) } else { Color32::from_rgb(68, 72, 82) },
-                        ),
-                        egui::StrokeKind::Inside,
-                    );
-                    let sc = Pos2::new(rect.center().x, rect.min.y + 14.0);
-                    p.circle_filled(sc, 10.0, vec3_to_c32(m.shadow_color));
-                    p.circle_filled(Pos2::new(sc.x - 2.0, sc.y - 2.0), 7.2, vec3_to_c32(m.base_color));
-                    p.circle_filled(Pos2::new(sc.x - 4.2, sc.y - 4.2), 2.4, vec3_to_c32(m.specular_color));
-                    p.text(
-                        Pos2::new(rect.center().x, rect.max.y - 7.0),
-                        egui::Align2::CENTER_CENTER,
-                        m.name,
-                        egui::FontId::proportional(10.0),
-                        if active { Color32::WHITE } else { Color32::from_rgb(195, 200, 210) },
-                    );
-                    if resp.clicked() {
-                        scene.active_material_idx = i;
-                        scene.set_status(format!("Материал: {}", scene.materials[i].name));
-                    }
-                }
-            });
+            if scene.show_effect_bar {
+                egui::ScrollArea::horizontal()
+                    .id_salt("effect_bar_scroll")
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            for i in 0..scene.materials.len() {
+                                let active = scene.active_material_idx == i;
+                                let m = &scene.materials[i];
+                                let (rect, resp) = ui.allocate_exact_size(EguiVec2::new(54.0, 42.0), Sense::click());
+                                let bg = if active {
+                                    Color32::from_rgb(56, 68, 126)
+                                } else if resp.hovered() {
+                                    Color32::from_rgb(54, 58, 66)
+                                } else {
+                                    Color32::from_rgb(38, 40, 46)
+                                };
+                                let p = ui.painter();
+                                p.rect_filled(rect, 3.0, bg);
+                                p.rect_stroke(
+                                    rect,
+                                    3.0,
+                                    Stroke::new(
+                                        if active { 1.8 } else { 1.0 },
+                                        if active { Color32::from_rgb(232, 158, 56) } else { Color32::from_rgb(64, 68, 78) },
+                                    ),
+                                    egui::StrokeKind::Inside,
+                                );
+                                let sc = Pos2::new(rect.center().x, rect.min.y + 14.0);
+                                p.circle_filled(sc, 10.0, vec3_to_c32(m.shadow_color));
+                                p.circle_filled(Pos2::new(sc.x - 2.0, sc.y - 2.0), 7.2, vec3_to_c32(m.base_color));
+                                p.circle_filled(Pos2::new(sc.x - 4.2, sc.y - 4.2), 2.4, vec3_to_c32(m.specular_color));
+                                p.text(
+                                    Pos2::new(rect.center().x, rect.max.y - 7.0),
+                                    egui::Align2::CENTER_CENTER,
+                                    m.name,
+                                    egui::FontId::proportional(9.5),
+                                    if active { Color32::WHITE } else { Color32::from_rgb(195, 200, 210) },
+                                );
+                                if resp.clicked() {
+                                    scene.active_material_idx = i;
+                                    scene.set_status(format!("Материал: {}", scene.materials[i].name));
+                                }
+                            }
+                        });
+                    });
+            }
             ui.label(RichText::new(&scene.status_message).small().color(Color32::from_rgb(165, 170, 182)));
         });
     metrics.effect_bar_h = bot_resp.response.rect.height();
@@ -524,9 +805,56 @@ pub fn draw_studio_frame(
 
             let mp_egui = ui.input(|i| i.pointer.hover_pos());
             let light_hov = mp_egui.map(|p| p.distance(light_c) <= light_r + 4.0).unwrap_or(false);
-            draw_light_sphere_egui(&painter, light_c, light_r, scene.light_dir, light_hov || inter.dragging_light, scene.white_background);
+            if scene.show_light_sphere {
+                draw_light_sphere_egui(&painter, light_c, light_r, scene.light_dir, light_hov || inter.dragging_light, scene.white_background);
+            }
+            if scene.show_axis_triad {
+                let triad_c = Pos2::new(rect.max.x - 36.0, rect.max.y - 36.0);
+                draw_axis_triad_egui(&painter, triad_c, 22.0, &scene.working_camera, scene.white_background);
+            }
 
-            // Ввод в 3D-вьюпорте (сфера света, перетаскивание IK-маркеров, орбита/панорама/зум/WASD)
+            // Боковой 90° Mini-View при перетаскивании IK-маркера (`DrawMiniViewFlg` в DesignDoll)
+            if scene.show_mini_view && inter.dragging_handle.is_some() && rect.width() > 260.0 && rect.height() > 220.0 {
+                let mini_sz = 156.0_f32;
+                let mini_rect = Rect::from_min_size(
+                    Pos2::new(rect.max.x - mini_sz - 10.0, rect.min.y + 10.0),
+                    EguiVec2::new(mini_sz, mini_sz),
+                );
+                let mut side_cam = scene.working_camera.clone();
+                side_cam.angle_w += 90.0;
+                if side_cam.angle_w > 180.0 {
+                    side_cam.angle_w -= 360.0;
+                }
+                let mini_pkt = Arc::new(build_draw_packet(scene, assets, &side_cam, 1.0, false));
+                let gl_r2 = Arc::clone(gl_renderer);
+                ui.painter().add(egui::PaintCallback {
+                    rect: mini_rect,
+                    callback: Arc::new(egui_glow::CallbackFn::new(move |_info, painter| {
+                        let mut guard = gl_r2.lock().unwrap();
+                        let gl = painter.gl();
+                        let r = guard.get_or_insert_with(|| unsafe { GlStudioRenderer::new(gl) });
+                        unsafe { r.paint(gl, &mini_pkt); }
+                    })),
+                });
+                let mp = ui.painter_at(rect);
+                mp.rect_stroke(
+                    mini_rect,
+                    2.0,
+                    Stroke::new(1.5, Color32::from_rgb(110, 140, 255)),
+                    egui::StrokeKind::Inside,
+                );
+                let mb = Rect::from_min_size(Pos2::new(mini_rect.min.x + 4.0, mini_rect.min.y + 4.0), EguiVec2::new(76.0, 18.0));
+                mp.rect_filled(mb, 2.0, Color32::from_rgba_unmultiplied(18, 20, 26, 195));
+                mp.text(
+                    mb.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "Mini +90°",
+                    egui::FontId::proportional(11.0),
+                    Color32::from_rgb(225, 232, 248),
+                );
+            }
+
+            // Ввод в 3D-вьюпорте (сфера света, рисование SketchTag, перетаскивание IK-маркеров, орбита/панорама/зум/WASD)
             if allow_input {
                 handle_main_viewport_input(
                     ui,
@@ -624,9 +952,129 @@ fn handle_main_viewport_input(
         return;
     }
 
+    // 1.5. Рисование или стирание линий прямо на 3D-поверхности модели (`SketchTag`)
+    if !lmb_down {
+        inter.drawing_sketch = false;
+        inter.drawing_sketch_dual = false;
+    }
+    if scene.active_tag == ActiveTag::Sketch
+        && !alt
+        && !space
+        && !rmb_down
+        && !scene.selected_model().map_or(false, |model| model.locked)
+    {
+        if lmb_pressed && resp.hovered() {
+            if let Some(hp) = hover_pos {
+                if hp.distance(light_c) > light_r + 5.0 {
+                    scene.push_undo();
+                    inter.drawing_sketch = true;
+                    inter.drawing_sketch_dual = false;
+                    if !scene.sketch_eraser {
+                        let (ro, rd) = scene
+                            .working_camera
+                            .screen_to_ray(Vec2::new(hp.x, hp.y), vp_rect, scene.mirror_view);
+                        let color = scene.sketch_color;
+                        let through = scene.sketch_through;
+                        if let Some(m) = scene.selected_model_mut() {
+                            let pts = m.raycast_surface_for_sketch(ro, rd, assets, through);
+                            if pts.len() >= 2 {
+                                inter.drawing_sketch_dual = true;
+                            }
+                            for pt in pts {
+                                m.sketch_strokes.push(SketchStroke {
+                                    color,
+                                    points: vec![pt],
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if inter.drawing_sketch && lmb_down && resp.hovered() {
+            if let Some(hp) = hover_pos {
+                let mp = Vec2::new(hp.x, hp.y);
+                if scene.sketch_eraser {
+                    let cam = scene.working_camera.clone();
+                    let mir = scene.mirror_view;
+                    if let Some(m) = scene.selected_model_mut() {
+                        let mut keep = Vec::with_capacity(m.sketch_strokes.len());
+                        for st in &m.sketch_strokes {
+                            let hit_cursor = st.points.iter().any(|pt| {
+                                let w = m.sketch_point_to_world(*pt);
+                                cam.world_to_screen(w, vp_rect, mir)
+                                    .is_some_and(|(sp, _)| sp.distance(mp) < 14.0)
+                            });
+                            if !hit_cursor {
+                                keep.push(st.clone());
+                            }
+                        }
+                        m.sketch_strokes = keep;
+                    }
+                } else {
+                    let (ro, rd) = scene.working_camera.screen_to_ray(mp, vp_rect, scene.mirror_view);
+                    let color = scene.sketch_color;
+                    let through = scene.sketch_through;
+                    if let Some(m) = scene.selected_model_mut() {
+                        let pts = m.raycast_surface_for_sketch(ro, rd, assets, through);
+                        if !pts.is_empty() {
+                            let front_w = m.sketch_point_to_world(pts[0]);
+                            if inter.drawing_sketch_dual && m.sketch_strokes.len() >= 2 {
+                                let front_idx = m.sketch_strokes.len() - 2;
+                                let back_idx = m.sketch_strokes.len() - 1;
+                                let add_f = m.sketch_strokes[front_idx]
+                                    .points
+                                    .last()
+                                    .map(|p| m.sketch_point_to_world(*p).distance(front_w) > 0.45)
+                                    .unwrap_or(true);
+                                if add_f {
+                                    m.sketch_strokes[front_idx].points.push(pts[0]);
+                                }
+                                if pts.len() >= 2 {
+                                    let back_w = m.sketch_point_to_world(pts[1]);
+                                    let add_b = m.sketch_strokes[back_idx]
+                                        .points
+                                        .last()
+                                        .map(|p| m.sketch_point_to_world(*p).distance(back_w) > 0.45)
+                                        .unwrap_or(true);
+                                    if add_b {
+                                        m.sketch_strokes[back_idx].points.push(pts[1]);
+                                    }
+                                }
+                            } else if !m.sketch_strokes.is_empty() {
+                                let last_idx = m.sketch_strokes.len() - 1;
+                                let add_f = m.sketch_strokes[last_idx]
+                                    .points
+                                    .last()
+                                    .map(|p| m.sketch_point_to_world(*p).distance(front_w) > 0.45)
+                                    .unwrap_or(true);
+                                if add_f {
+                                    m.sketch_strokes[last_idx].points.push(pts[0]);
+                                }
+                            } else {
+                                m.sketch_strokes.push(SketchStroke {
+                                    color,
+                                    points: vec![pts[0]],
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            return;
+        }
+    }
+
     // 2. Поиск наведения на IK-маркер
     inter.hovered_handle = None;
-    if resp.hovered() && scene.draw_controllers && !alt && !space && !rmb_down {
+    if resp.hovered()
+        && scene.draw_controllers
+        && scene.active_tag != ActiveTag::Sketch
+        && !alt
+        && !space
+        && !rmb_down
+        && !scene.selected_model().map_or(false, |model| model.locked)
+    {
         if let (Some(hp), Some(m)) = (hover_pos, scene.selected_model()) {
             let mp = Vec2::new(hp.x, hp.y);
             let mut best = 15.0_f32;
@@ -716,7 +1164,94 @@ fn handle_main_viewport_input(
     }
 }
 
+fn capture_edit_before(ui: &egui::Ui, scene: &SceneState) -> Option<(usize, Arc<DollModel>)> {
+    const PENDING_ID: &str = "doll-studio-pending-undo-model";
+    let key_started = ui.input(|i| {
+        !i.modifiers.ctrl && !i.modifiers.alt
+            && [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::ArrowUp,
+                egui::Key::ArrowDown, egui::Key::Enter, egui::Key::Space]
+                .iter().any(|key| i.key_pressed(*key))
+    });
+    let pointer_pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let pointer_down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let pointer_released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if !pointer_down && !pointer_released && !pointer_pressed {
+        ui.data_mut(|data| data.remove_temp::<Option<(usize, Arc<DollModel>)>>(egui::Id::new(PENDING_ID)));
+    }
+    if pointer_pressed {
+        let index = scene.selected_model_index()?;
+        let model = Arc::new(scene.models.get(index)?.clone());
+        ui.data_mut(|data| data.insert_temp(egui::Id::new(PENDING_ID), Some((index, Arc::clone(&model)))));
+        return Some((index, model));
+    }
+    if key_started {
+        let index = scene.selected_model_index()?;
+        return Some((index, Arc::new(scene.models.get(index)?.clone())));
+    }
+    ui.data(|data| data.get_temp::<Option<(usize, Arc<DollModel>)>>(egui::Id::new(PENDING_ID))).flatten()
+}
+
+fn commit_edit_before(ui: &egui::Ui, scene: &mut SceneState, before: Option<(usize, Arc<DollModel>)>) {
+    const PENDING_ID: &str = "doll-studio-pending-undo-model";
+    let pointer_down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let pointer_released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if pointer_down && !pointer_released {
+        return;
+    }
+    let pending = if pointer_released {
+        ui.data_mut(|data| data.remove_temp::<Option<(usize, Arc<DollModel>)>>(egui::Id::new(PENDING_ID))).flatten()
+    } else {
+        None
+    };
+    if let Some((index, model)) = pending.or(before) {
+        scene.push_undo_with_model_before(index, (*model).clone());
+    }
+}
+
+fn capture_box_edit_before(ui: &egui::Ui, scene: &SceneState, index: usize) -> Option<(usize, Arc<BoxObject>)> {
+    const PENDING_ID: &str = "doll-studio-pending-undo-box";
+    let pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+    let key_started = ui.input(|i| {
+        !i.modifiers.ctrl && !i.modifiers.alt
+            && [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::ArrowUp,
+                egui::Key::ArrowDown, egui::Key::Enter, egui::Key::Space]
+                .iter().any(|key| i.key_pressed(*key))
+    });
+    let down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if !down && !released && !pressed {
+        ui.data_mut(|data| data.remove_temp::<Option<(usize, Arc<BoxObject>)>>(egui::Id::new(PENDING_ID)));
+    }
+    if pressed {
+        let object = Arc::new(scene.boxes.get(index)?.clone());
+        ui.data_mut(|data| data.insert_temp(egui::Id::new(PENDING_ID), Some((index, Arc::clone(&object)))));
+        return Some((index, object));
+    }
+    if key_started {
+        return Some((index, Arc::new(scene.boxes.get(index)?.clone())));
+    }
+    ui.data(|data| data.get_temp::<Option<(usize, Arc<BoxObject>)>>(egui::Id::new(PENDING_ID))).flatten()
+}
+
+fn commit_box_edit_before(ui: &egui::Ui, scene: &mut SceneState, before: Option<(usize, Arc<BoxObject>)>) {
+    const PENDING_ID: &str = "doll-studio-pending-undo-box";
+    let down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    let released = ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+    if down && !released {
+        return;
+    }
+    let pending = if released {
+        ui.data_mut(|data| data.remove_temp::<Option<(usize, Arc<BoxObject>)>>(egui::Id::new(PENDING_ID))).flatten()
+    } else {
+        None
+    };
+    if let Some((index, object)) = pending.or(before) {
+        scene.push_undo_with_box_before(index, (*object).clone());
+    }
+}
+
 fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let undo_before = capture_edit_before(ui, scene);
     ui.horizontal(|ui| {
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::IkControllers, "IK Маркеры");
         ui.selectable_value(&mut scene.pose_edit_mode, PoseEditMode::FkBones, "FK Кости");
@@ -727,7 +1262,7 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
     egui::Grid::new("pose_presets").num_columns(4).spacing([3.0, 3.0]).show(ui, |ui| {
         for (i, &pr) in PosePreset::ALL.iter().enumerate() {
             if ui.add_sized([68.0, 22.0], egui::Button::new(pr.label_ru())).clicked() {
-                scene.apply_pose_preset(pr, assets);
+                scene.apply_pose_preset_without_undo(pr, assets);
             }
             if i % 4 == 3 {
                 ui.end_row();
@@ -738,21 +1273,18 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
 
     ui.horizontal(|ui| {
         if ui.button("Зерк L→R").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.mirror_left_to_right();
                 m.dirty = true;
             }
         }
         if ui.button("Зерк R→L").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.mirror_right_to_left();
                 m.dirty = true;
             }
         }
         if ui.button("Обмен L↔R").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.pose.swap_left_right();
                 m.dirty = true;
@@ -761,20 +1293,18 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
     });
     ui.horizontal(|ui| {
         if ui.button("Лицо→Кам").clicked() {
-            scene.push_undo();
             let cp = scene.working_camera.position();
             if let Some(m) = scene.selected_model_mut() {
                 m.look_at_camera(cp);
             }
         }
         if ui.button("На пол").clicked() {
-            scene.push_undo();
             if let Some(m) = scene.selected_model_mut() {
                 m.snap_to_ground(assets);
             }
         }
         if ui.button("Сброс позы").clicked() {
-            scene.apply_pose_preset(PosePreset::Standing, assets);
+            scene.apply_pose_preset_without_undo(PosePreset::Standing, assets);
         }
     });
 
@@ -797,6 +1327,7 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
         ui.checkbox(&mut scene.draw_spine_helper, "Линия спины");
         ui.checkbox(&mut scene.draw_eye_level, "Горизонт");
     });
+    ui.checkbox(&mut scene.show_mini_view, "Mini-вид (+90° при перетаскивании)");
 
     ui.separator();
     if scene.pose_edit_mode == PoseEditMode::IkControllers {
@@ -848,9 +1379,11 @@ fn draw_pose_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Studi
             }
         }
     }
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     d |= ui.add(egui::Slider::new(&mut m.position.position.x, -120.0..=120.0).text("Позиция X")).changed();
@@ -876,9 +1409,11 @@ fn draw_position_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &S
     if d {
         m.dirty = true;
     }
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
     ui.label(
@@ -892,7 +1427,7 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
     d |= ui.add(egui::Slider::new(&mut m.scale.arm_length, 0.72..=1.35).text("Руки")).changed();
     d |= ui.add(egui::Slider::new(&mut m.scale.leg_length, 0.72..=1.35).text("Ноги")).changed();
     d |= ui.add(egui::Slider::new(&mut m.scale.body_thickness, 0.72..=1.42).text("Толщина")).changed();
-    ui.checkbox(&mut m.scale.symmetry, "Симметрия масштаба");
+    ui.label(RichText::new("Параметры масштаба применяются симметрично к обеим сторонам.").small().weak());
     ui.horizontal(|ui| {
         if ui.button("Чиби (110 см)").clicked() {
             m.scale.height_cm = 110.0;
@@ -910,9 +1445,11 @@ fn draw_scale_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
         m.rebuild(assets);
         m.snap_to_ground(assets);
     }
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets, morph_tab: &mut usize) {
+    let undo_before = capture_edit_before(ui, scene);
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut dirty = false;
 
@@ -953,21 +1490,118 @@ fn draw_morph_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &Stud
     if dirty {
         m.dirty = true;
     }
+    commit_edit_before(ui, scene, undo_before);
 }
 
-fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+/// Полноценный 5-палый редактор кистей (`HandTag` на базе реальной 22-костной `handModel.xnb`) и стоп (`FootTag`).
+/// Содержит интерактивный 3D-вьюпорт кисти, 10 пресетов жестов, зеркалирование L↔R и раздельные слайдеры всех 5 пальцев.
+fn draw_hand_foot_inspector(
+    ui: &mut egui::Ui,
+    scene: &mut SceneState,
+    assets: &StudioAssets,
+    gl_renderer: &Arc<Mutex<Option<GlStudioRenderer>>>,
+) {
+    let undo_before = capture_edit_before(ui, scene);
+    ui.horizontal(|ui| {
+        ui.selectable_value(&mut scene.hand_preview_left, false, "Правая кисть");
+        ui.selectable_value(&mut scene.hand_preview_left, true, "Левая кисть");
+    });
+
+    // Живой 3D-вьюпорт 22-костной кисти handModel.xnb (перетаскивание вращает осмотр кисти)
+    let (hrect, hresp) = ui.allocate_exact_size(EguiVec2::new(ui.available_width(), 126.0), Sense::click_and_drag());
+    if hresp.dragged() {
+        let d = hresp.drag_delta();
+        scene.hand_preview_yaw -= d.x * 0.9;
+        scene.hand_preview_pitch = (scene.hand_preview_pitch + d.y * 0.7).clamp(-75.0, 75.0);
+    }
+    let haspect = (hrect.width() / hrect.height().max(1.0)).max(0.1);
+    let hpkt = Arc::new(build_hand_preview_packet(scene, assets, haspect));
+    let gl_r = Arc::clone(gl_renderer);
+    ui.painter().add(egui::PaintCallback {
+        rect: hrect,
+        callback: Arc::new(egui_glow::CallbackFn::new(move |_info, painter| {
+            let mut guard = gl_r.lock().unwrap();
+            let gl = painter.gl();
+            let r = guard.get_or_insert_with(|| unsafe { GlStudioRenderer::new(gl) });
+            unsafe { r.paint(gl, &hpkt); }
+        })),
+    });
+    ui.painter().rect_stroke(
+        hrect,
+        2.0,
+        Stroke::new(1.0, Color32::from_rgb(76, 82, 96)),
+        egui::StrokeKind::Inside,
+    );
+
+    let is_left = scene.hand_preview_left;
+    let lang_en = scene.lang_en;
     let Some(m) = scene.selected_model_mut() else { return; };
     let mut d = false;
-    ui.label(RichText::new("Кисти рук (HandTag):").strong());
-    d |= ui.add(egui::Slider::new(&mut m.pose.left_hand_curl, 0.0..=1.0).text("Лев. сжатие")).changed();
-    d |= ui.add(egui::Slider::new(&mut m.pose.right_hand_curl, 0.0..=1.0).text("Прав. сжатие")).changed();
-    d |= ui.add(egui::Slider::new(&mut m.pose.left_hand_spread, 0.0..=1.0).text("Лев. пальцы")).changed();
-    d |= ui.add(egui::Slider::new(&mut m.pose.right_hand_spread, 0.0..=1.0).text("Прав. пальцы")).changed();
+
     ui.horizontal(|ui| {
-        if ui.button("Открыта").clicked() { m.pose.left_hand_curl = 0.0; m.pose.right_hand_curl = 0.0; d = true; }
-        if ui.button("Расслабл.").clicked() { m.pose.left_hand_curl = 0.25; m.pose.right_hand_curl = 0.25; d = true; }
-        if ui.button("Кулак").clicked() { m.pose.left_hand_curl = 1.0; m.pose.right_hand_curl = 1.0; d = true; }
+        if ui.small_button("Коп. L→R").clicked() {
+            m.pose.right_hand = m.pose.left_hand;
+            m.pose.right_hand_curl = m.pose.right_hand.avg_curl();
+            m.pose.right_hand_spread = m.pose.right_hand.avg_spread();
+            d = true;
+        }
+        if ui.small_button("Коп. R→L").clicked() {
+            m.pose.left_hand = m.pose.right_hand;
+            m.pose.left_hand_curl = m.pose.left_hand.avg_curl();
+            m.pose.left_hand_spread = m.pose.left_hand.avg_spread();
+            d = true;
+        }
+        if ui.small_button("Обмен L↔R").clicked() {
+            std::mem::swap(&mut m.pose.left_hand, &mut m.pose.right_hand);
+            m.pose.left_hand_curl = m.pose.left_hand.avg_curl();
+            m.pose.right_hand_curl = m.pose.right_hand.avg_curl();
+            d = true;
+        }
     });
+
+    ui.label(RichText::new("Пресеты жестов (10):").small().color(Color32::from_rgb(175, 182, 196)));
+    egui::Grid::new("hand_presets_grid").num_columns(5).spacing([2.0, 2.0]).show(ui, |ui| {
+        for (i, &hp) in HandPreset::ALL.iter().enumerate() {
+            if ui.add_sized([54.0, 20.0], egui::Button::new(RichText::new(hp.label_ru()).small())).clicked() {
+                let st = HandPoseState::from_preset(hp);
+                if is_left {
+                    m.pose.left_hand = st;
+                    m.pose.left_hand_curl = st.avg_curl();
+                    m.pose.left_hand_spread = st.avg_spread();
+                } else {
+                    m.pose.right_hand = st;
+                    m.pose.right_hand_curl = st.avg_curl();
+                    m.pose.right_hand_spread = st.avg_spread();
+                }
+                d = true;
+            }
+            if i % 5 == 4 {
+                ui.end_row();
+            }
+        }
+    });
+
+    ui.separator();
+    ui.label(RichText::new("Контроллер 5 пальцев (сгиб / развед.):").small().strong());
+    let hand = if is_left { &mut m.pose.left_hand } else { &mut m.pose.right_hand };
+    for idx in 0..5 {
+        let fname = if lang_en { FINGER_NAMES_EN[idx] } else { FINGER_NAMES_RU[idx] };
+        ui.horizontal(|ui| {
+            ui.add_sized([58.0, 18.0], egui::Label::new(fname));
+            d |= ui.add(egui::Slider::new(&mut hand.fingers[idx].curl, 0.0..=1.0).show_value(false)).changed();
+            d |= ui.add(egui::DragValue::new(&mut hand.fingers[idx].spread).speed(0.02).range(-1.0..=1.0).prefix("↔")).changed();
+        });
+    }
+    if d {
+        if is_left {
+            m.pose.left_hand_curl = m.pose.left_hand.avg_curl();
+            m.pose.left_hand_spread = m.pose.left_hand.avg_spread();
+        } else {
+            m.pose.right_hand_curl = m.pose.right_hand.avg_curl();
+            m.pose.right_hand_spread = m.pose.right_hand.avg_spread();
+        }
+    }
+
     ui.separator();
     ui.label(RichText::new("Стопы (FootTag):").strong());
     d |= ui.add(egui::Slider::new(&mut m.pose.left_foot_pitch_deg, -65.0..=70.0).text("Лев. стопа").suffix("°")).changed();
@@ -976,35 +1610,326 @@ fn draw_hand_foot_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &
         m.dirty = true;
         m.rebuild(assets);
     }
+    commit_edit_before(ui, scene, undo_before);
+}
+
+/// Интерактивная 2D-площадка синтеза моделей (`Model Synthesis` в DesignDoll):
+/// плавное 4-угольное смешивание пропорций и морфинга (Женский / Мужской / Аниме / Атлет).
+fn draw_synthesis_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    let undo_before = capture_edit_before(ui, scene);
+    ui.label(
+        RichText::new("Перетаскивайте точку в 2D-поле для плавного синтеза телосложения и пропорций:")
+            .small()
+            .weak(),
+    );
+    ui.add_space(4.0);
+
+    let pad_w = (ui.available_width() - 8.0).clamp(160.0, 270.0);
+    let pad_h = 165.0_f32;
+    let (rect, resp) = ui.allocate_exact_size(EguiVec2::new(pad_w, pad_h), Sense::click_and_drag());
+
+    let p = ui.painter();
+    p.rect_filled(rect, 4.0, Color32::from_rgb(28, 30, 36));
+    p.rect_stroke(rect, 4.0, Stroke::new(1.2, Color32::from_rgb(84, 92, 112)), egui::StrokeKind::Inside);
+    // Сетка 4x4 внутри 2D-площадки
+    for k in [0.25, 0.5, 0.75] {
+        let gx = rect.min.x + rect.width() * k;
+        let gy = rect.min.y + rect.height() * k;
+        let col = if (k - 0.5).abs() < 0.01 {
+            Color32::from_rgb(76, 84, 102)
+        } else {
+            Color32::from_rgb(44, 48, 58)
+        };
+        p.line_segment([Pos2::new(gx, rect.min.y), Pos2::new(gx, rect.max.y)], Stroke::new(1.0, col));
+        p.line_segment([Pos2::new(rect.min.x, gy), Pos2::new(rect.max.x, gy)], Stroke::new(1.0, col));
+    }
+    // Подписи 4 архетипов в углах
+    let lbl_col = Color32::from_rgb(200, 210, 228);
+    p.text(Pos2::new(rect.min.x + 6.0, rect.min.y + 11.0), egui::Align2::LEFT_CENTER, "Женский", egui::FontId::proportional(11.0), lbl_col);
+    p.text(Pos2::new(rect.max.x - 6.0, rect.min.y + 11.0), egui::Align2::RIGHT_CENTER, "Мужской", egui::FontId::proportional(11.0), lbl_col);
+    p.text(Pos2::new(rect.min.x + 6.0, rect.max.y - 11.0), egui::Align2::LEFT_CENTER, "Аниме / Чиби", egui::FontId::proportional(11.0), lbl_col);
+    p.text(Pos2::new(rect.max.x - 6.0, rect.max.y - 11.0), egui::Align2::RIGHT_CENTER, "Атлет", egui::FontId::proportional(11.0), lbl_col);
+
+    let mut xy = scene.selected_model().map_or([0.25, 0.25], |m| m.synth_xy);
+    let mut changed = false;
+    if (resp.clicked() || resp.dragged()) && resp.interact_pointer_pos().is_some() {
+        let pos = resp.interact_pointer_pos().unwrap();
+        xy[0] = ((pos.x - rect.min.x) / rect.width().max(1.0)).clamp(0.0, 1.0);
+        xy[1] = ((pos.y - rect.min.y) / rect.height().max(1.0)).clamp(0.0, 1.0);
+        changed = true;
+    }
+
+    let dot = Pos2::new(rect.min.x + xy[0] * rect.width(), rect.min.y + xy[1] * rect.height());
+    p.line_segment([Pos2::new(dot.x, rect.min.y), Pos2::new(dot.x, rect.max.y)], Stroke::new(1.0, Color32::from_rgba_unmultiplied(232, 158, 56, 130)));
+    p.line_segment([Pos2::new(rect.min.x, dot.y), Pos2::new(rect.max.x, dot.y)], Stroke::new(1.0, Color32::from_rgba_unmultiplied(232, 158, 56, 130)));
+    p.circle(dot, 7.0, Color32::from_rgb(232, 158, 56), Stroke::new(1.8, Color32::WHITE));
+
+    ui.add_space(4.0);
+    changed |= ui.add(egui::Slider::new(&mut xy[0], 0.0..=1.0).text("Жен. ↔ Муж.")).changed();
+    changed |= ui.add(egui::Slider::new(&mut xy[1], 0.0..=1.0).text("Реал. ↔ Стиль")).changed();
+
+    ui.horizontal(|ui| {
+        if ui.small_button("Жен.").clicked() { xy = [0.0, 0.0]; changed = true; }
+        if ui.small_button("Муж.").clicked() { xy = [1.0, 0.0]; changed = true; }
+        if ui.small_button("Чиби").clicked() { xy = [0.0, 1.0]; changed = true; }
+        if ui.small_button("Атлет").clicked() { xy = [1.0, 1.0]; changed = true; }
+    });
+
+    if changed {
+        if let Some(m) = scene.selected_model_mut() {
+            m.apply_model_synthesis(xy[0], xy[1], assets);
+        }
+    }
+
+    ui.separator();
+    if ui.button("+ Сохранить тело в библиотеку").clicked() {
+        scene.save_current_to_library(LibraryKind::Body, "Синтез тела");
+    }
+    commit_edit_before(ui, scene, undo_before);
 }
 
 fn draw_box_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
     ui.horizontal(|ui| {
-        if ui.button("+ Новая коробка").clicked() { scene.add_box(); }
+        if ui.button("+ Коробка").clicked() { scene.add_box(); }
         if ui.button("Удалить").clicked() { scene.delete_selected(); }
     });
-    ui.checkbox(&mut scene.box_grid_snap, "Привязка к сетке пола");
+    ui.label(RichText::new("3D-окружение (BoxTag):").small().color(Color32::from_rgb(175, 182, 196)));
+    ui.horizontal(|ui| {
+        if ui.small_button("Куб").clicked() { scene.add_box_preset(BoxPropPreset::Cube); }
+        if ui.small_button("Стул").clicked() { scene.add_box_preset(BoxPropPreset::Chair); }
+        if ui.small_button("Стол").clicked() { scene.add_box_preset(BoxPropPreset::Table); }
+        if ui.small_button("Стена").clicked() { scene.add_box_preset(BoxPropPreset::Wall); }
+    });
+    ui.label(RichText::new("Пропы в руку (привязка к кости):").small().color(Color32::from_rgb(175, 182, 196)));
+    ui.horizontal(|ui| {
+        if ui.small_button("+Меч").clicked() { scene.add_handheld_prop(HandheldPropPreset::Sword); }
+        if ui.small_button("+Кружка").clicked() { scene.add_handheld_prop(HandheldPropPreset::Mug); }
+        if ui.small_button("+Смартфон").clicked() { scene.add_handheld_prop(HandheldPropPreset::Phone); }
+    });
+
+    ui.separator();
+    ui.label(RichText::new("Импорт внешнего .obj пропа:").small().color(Color32::from_rgb(175, 182, 196)));
+    ui.horizontal(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut scene.obj_import_path).desired_width(175.0));
+        if ui.small_button("Импорт").clicked() {
+            let p = std::path::PathBuf::from(scene.obj_import_path.trim());
+            if let Err(e) = scene.import_obj_prop(&p) {
+                scene.set_status(format!("Импорт OBJ: {e}"));
+            }
+        }
+    });
+
+    // Настройки активного импортированного пропа (если есть)
+    if let Some(prop) = scene.props.last_mut() {
+        ui.separator();
+        ui.label(RichText::new(format!("Проп: {}", prop.name)).strong().color(Color32::from_rgb(232, 158, 56)));
+        egui::ComboBox::from_label("Привязка")
+            .selected_text(prop.attachment.label_ru())
+            .show_ui(ui, |ui| {
+                for &att in &PropAttachment::ALL {
+                    ui.selectable_value(&mut prop.attachment, att, att.label_ru());
+                }
+            });
+        ui.add(egui::Slider::new(&mut prop.scale, 0.1..=4.0).text("Масштаб"));
+        ui.add(egui::Slider::new(&mut prop.local_offset.x, -40.0..=40.0).text("Сдвиг X"));
+        ui.add(egui::Slider::new(&mut prop.local_offset.y, -40.0..=40.0).text("Сдвиг Y"));
+        ui.add(egui::Slider::new(&mut prop.local_offset.z, -40.0..=40.0).text("Сдвиг Z"));
+        ui.add(egui::Slider::new(&mut prop.local_rot_deg.x, -180.0..=180.0).text("Повор. X").suffix("°"));
+        ui.add(egui::Slider::new(&mut prop.local_rot_deg.y, -180.0..=180.0).text("Повор. Y").suffix("°"));
+    }
+
+    ui.separator();
+    ui.checkbox(&mut scene.box_grid_snap, "Привязка коробки к сетке пола");
     let sel_box = match scene.selected {
         SelectedObject::Box(i) if i < scene.boxes.len() => Some(i),
         _ => if !scene.boxes.is_empty() { Some(0) } else { None },
     };
     if let Some(bi) = sel_box {
+        let undo_before = capture_box_edit_before(ui, scene, bi);
         let bx = &mut scene.boxes[bi];
+        egui::ComboBox::from_label("Кость коробки")
+            .selected_text(bx.attachment.label_ru())
+            .show_ui(ui, |ui| {
+                for &att in &PropAttachment::ALL {
+                    ui.selectable_value(&mut bx.attachment, att, att.label_ru());
+                }
+            });
         ui.add(egui::Slider::new(&mut bx.position.x, -120.0..=120.0).text("Позиция X"));
-        ui.add(egui::Slider::new(&mut bx.position.y, 0.0..=80.0).text("Высота Y"));
+        ui.add(egui::Slider::new(&mut bx.position.y, -40.0..=80.0).text("Высота Y"));
         ui.add(egui::Slider::new(&mut bx.position.z, -120.0..=120.0).text("Позиция Z"));
-        ui.separator();
-        ui.add(egui::Slider::new(&mut bx.size.x, 4.0..=80.0).text("Ширина W"));
-        ui.add(egui::Slider::new(&mut bx.size.y, 4.0..=80.0).text("Высота H"));
-        ui.add(egui::Slider::new(&mut bx.size.z, 4.0..=80.0).text("Глубина D"));
+        ui.add(egui::Slider::new(&mut bx.size.x, 2.0..=80.0).text("Ширина W"));
+        ui.add(egui::Slider::new(&mut bx.size.y, 2.0..=80.0).text("Высота H"));
+        ui.add(egui::Slider::new(&mut bx.size.z, 2.0..=80.0).text("Глубина D"));
         ui.add(egui::Slider::new(&mut bx.yaw_deg, -180.0..=180.0).text("Поворот Y").suffix("°"));
-        if scene.box_grid_snap {
+        if scene.box_grid_snap && bx.attachment == PropAttachment::World {
             bx.position.x = (bx.position.x / 5.0).round() * 5.0;
             bx.position.z = (bx.position.z / 5.0).round() * 5.0;
         }
-    } else {
-        ui.label("Нажмите «+ Новая коробка» для создания 3D-ориентира.");
+        commit_box_edit_before(ui, scene, undo_before);
+    } else if scene.props.is_empty() {
+        ui.label("Выберите проп выше или импортируйте .obj файл.");
     }
+}
+
+/// Инспектор пользовательской библиотеки поз, тел и жестов кистей (`Library` — `library/user_library.ddl`).
+fn draw_library_inspector(ui: &mut egui::Ui, scene: &mut SceneState, assets: &StudioAssets) {
+    ui.horizontal(|ui| {
+        for &k in &LibraryKind::ALL {
+            ui.selectable_value(&mut scene.library_tab, k, k.label_ru());
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut scene.library_new_name).hint_text("Название...").desired_width(165.0));
+        if ui.button("+ Сохранить").clicked() {
+            let name = scene.library_new_name.clone();
+            let tab = scene.library_tab;
+            scene.save_current_to_library(tab, &name);
+            scene.library_new_name.clear();
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label("Поиск:");
+        ui.add(egui::TextEdit::singleline(&mut scene.library_search).hint_text("фильтр..."));
+    });
+    ui.separator();
+
+    let tab = scene.library_tab;
+    let q = scene.library_search.to_lowercase();
+    let mut apply_idx = None;
+    let mut delete_idx = None;
+    for (idx, entry) in scene.library.iter().enumerate() {
+        if entry.kind != tab {
+            continue;
+        }
+        if !q.is_empty() && !entry.name.to_lowercase().contains(&q) {
+            continue;
+        }
+        ui.horizontal(|ui| {
+            if ui.button(&entry.name).on_hover_text("Применить к выбранной модели").clicked() {
+                apply_idx = Some(idx);
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.small_button("×").on_hover_text("Удалить из библиотеки").clicked() {
+                    delete_idx = Some(idx);
+                }
+            });
+        });
+    }
+    if let Some(i) = apply_idx {
+        scene.apply_library_entry(i, assets);
+    }
+    if let Some(i) = delete_idx {
+        if i < scene.library.len() {
+            let removed = scene.library.remove(i);
+            let _ = scene.persist_user_library(std::path::Path::new("library/user_library.ddl"));
+            scene.set_status(format!("Удалено из библиотеки: {}", removed.name));
+        }
+    }
+}
+
+/// Инспектор рисования на поверхности 3D-модели (`SketchTag`): кисть, ластик, сквозное рисование,
+/// палитра цветов и очистка штрихов. Штрихи привязываются к костям и движутся вместе с позой.
+fn draw_sketch_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
+    ui.label(
+        RichText::new("Зажмите ЛКМ прямо на фигуре в 3D-виде, чтобы рисовать линии одежды или анатомии.")
+            .small()
+            .weak(),
+    );
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.selectable_value(&mut scene.sketch_eraser, false, "Кисть");
+        ui.selectable_value(&mut scene.sketch_eraser, true, "Ластик");
+    });
+    ui.checkbox(&mut scene.sketch_through, "Сквозное рисование (фронт + спина)");
+    ui.separator();
+
+    ui.label(RichText::new("Цвет линии:").small().color(Color32::from_rgb(175, 182, 196)));
+    let palette: &[(&str, Vec3)] = &[
+        ("Синий", Vec3::new(0.15, 0.55, 1.0)),
+        ("Красн.", Vec3::new(0.95, 0.25, 0.25)),
+        ("Зелён.", Vec3::new(0.20, 0.82, 0.35)),
+        ("Жёлт.", Vec3::new(0.98, 0.82, 0.20)),
+        ("Белый", Vec3::new(0.95, 0.96, 0.98)),
+        ("Чёрн.", Vec3::new(0.08, 0.08, 0.10)),
+    ];
+    egui::Grid::new("sketch_palette").num_columns(3).spacing([4.0, 4.0]).show(ui, |ui| {
+        for (i, &(lbl, col)) in palette.iter().enumerate() {
+            let active = (scene.sketch_color - col).length() < 0.08;
+            if ui.add_sized([86.0, 22.0], egui::SelectableLabel::new(active, lbl)).clicked() {
+                scene.sketch_color = col;
+                scene.sketch_eraser = false;
+            }
+            if i % 3 == 2 {
+                ui.end_row();
+            }
+        }
+    });
+    ui.add_space(4.0);
+    let mut rgb = [scene.sketch_color.x, scene.sketch_color.y, scene.sketch_color.z];
+    ui.horizontal(|ui| {
+        ui.label("Свой цвет:");
+        if ui.color_edit_button_rgb(&mut rgb).changed() {
+            scene.sketch_color = Vec3::new(rgb[0], rgb[1], rgb[2]);
+            scene.sketch_eraser = false;
+        }
+    });
+
+    ui.separator();
+    let count = scene.selected_model().map_or(0, |m| m.sketch_strokes.len());
+    ui.label(format!("Штрихов на модели: {count}"));
+    ui.horizontal(|ui| {
+        if ui.button("Убрать последний").clicked() {
+            scene.push_undo();
+            if let Some(m) = scene.selected_model_mut() {
+                m.sketch_strokes.pop();
+            }
+        }
+        if ui.button("Очистить всё").clicked() {
+            scene.push_undo();
+            if let Some(m) = scene.selected_model_mut() {
+                m.sketch_strokes.clear();
+            }
+            scene.set_status("Все штрихи SketchTag очищены");
+        }
+    });
+}
+
+/// Живой редактор параметров студийного шейдера (аналог `EffectWindow` / `.nef` в DesignDoll).
+fn draw_effect_inspector(ui: &mut egui::Ui, scene: &mut SceneState) {
+    let mat_name = scene.active_material().name;
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(format!("Материал: {mat_name}")).strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.button("Сброс").clicked() {
+                scene.reset_active_material();
+            }
+        });
+    });
+    ui.separator();
+
+    let mat = scene.active_material_mut();
+    let color_row = |ui: &mut egui::Ui, label: &str, v: &mut Vec3| {
+        let mut rgb = [v.x.clamp(0.0, 1.0), v.y.clamp(0.0, 1.0), v.z.clamp(0.0, 1.0)];
+        ui.horizontal(|ui| {
+            if ui.color_edit_button_rgb(&mut rgb).changed() {
+                *v = Vec3::new(rgb[0], rgb[1], rgb[2]);
+            }
+            ui.label(label);
+        });
+    };
+    color_row(ui, "Основной цвет (Base)", &mut mat.base_color);
+    color_row(ui, "Цвет тени (Shadow)", &mut mat.shadow_color);
+    color_row(ui, "Контровой свет (Rim)", &mut mat.rim_color);
+    color_row(ui, "Цвет контура (Edge)", &mut mat.edge_color);
+
+    ui.separator();
+    ui.add(egui::Slider::new(&mut mat.edge_intensity, 0.0..=1.0).text("Сила контура"));
+    ui.add(egui::Slider::new(&mut mat.edge_width, 0.1..=0.95).text("Толщина контура"));
+    ui.add(egui::Slider::new(&mut mat.rim_intensity, 0.0..=1.5).text("Сила Rim"));
+    ui.add(egui::Slider::new(&mut mat.rim_size, 0.1..=1.0).text("Размер Rim"));
+    ui.add(egui::Slider::new(&mut mat.specular_intensity, 0.0..=1.5).text("Сила блика"));
+    ui.add(egui::Slider::new(&mut mat.specular_size, 0.1..=0.99).text("Резкость блика"));
+    ui.add(egui::Slider::new(&mut mat.ao_intensity, 0.0..=1.0).text("Затенение AO"));
 }
 
 fn vec3_to_c32(v: Vec3) -> Color32 {
@@ -1157,5 +2082,31 @@ fn draw_guides_egui(p: &egui::Painter, r: Rect, mode: GuidesMode, opacity: f32) 
             let p2 = Pos2::new(r.min.x + dx * t2, r.max.y + dy * t2);
             p.line_segment([r.max, p2], st);
         }
+    }
+}
+
+/// Рисует 3D-триаду мировых осей XYZ в правом нижнем углу 3D-вьюпорта (вращается синхронно с камерой).
+fn draw_axis_triad_egui(p: &egui::Painter, center: Pos2, radius: f32, cam: &CameraState, white_bg: bool) {
+    let bg = if white_bg {
+        Color32::from_rgba_unmultiplied(235, 238, 245, 190)
+    } else {
+        Color32::from_rgba_unmultiplied(24, 26, 32, 185)
+    };
+    p.circle(center, radius + 4.0, bg, Stroke::new(1.0, Color32::from_rgb(68, 72, 84)));
+    let (right, up, forward) = cam.basis();
+    let mut axes = [
+        ("X", Vec3::X, Color32::from_rgb(238, 86, 86)),
+        ("Y", Vec3::Y, Color32::from_rgb(92, 224, 118)),
+        ("Z", Vec3::Z, Color32::from_rgb(92, 158, 255)),
+    ];
+    axes.sort_by(|a, b| a.1.dot(forward).partial_cmp(&b.1.dot(forward)).unwrap_or(std::cmp::Ordering::Equal));
+    for (lbl, axis, col) in axes {
+        let sx = axis.dot(right) * radius;
+        let sy = -axis.dot(up) * radius;
+        let tip = Pos2::new(center.x + sx, center.y + sy);
+        p.line_segment([center, tip], Stroke::new(2.0, col));
+        p.circle_filled(tip, 3.0, col);
+        let tpos = Pos2::new(center.x + sx * 1.28, center.y + sy * 1.28);
+        p.text(tpos, egui::Align2::CENTER_CENTER, lbl, egui::FontId::proportional(9.5), col);
     }
 }
